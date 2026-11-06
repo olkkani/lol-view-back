@@ -25,6 +25,11 @@ When the user asks to "commit and clean up" (e.g. "커밋 후 정리해줘") fro
 3. Only after a successful merge, remove the feature worktree (`git worktree remove ../<type>-<name>`) and delete the local branch (`git branch -d <type>/<name>`).
 4. Do NOT push. Push only when the user asks separately.
 
+## Delegating to other agents (herdr)
+
+- When calling another agent (Agent tool subagent, Codex, etc.) and `HERDR_ENV=1` (running inside herdr), use the `herdr` skill to open a new pane and run the agent there so the user can watch its progress.
+- Tell the user which pane was created. If `HERDR_ENV` is not set, call the agent normally.
+
 ## Skill routing
 
 When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.

@@ -2,7 +2,7 @@ package io.olkkani.lolviewback.adapter.inbound.scheduler
 
 import io.olkkani.lolviewback.application.service.BracketSyncService
 import kotlinx.coroutines.runBlocking
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
@@ -10,18 +10,18 @@ import org.springframework.stereotype.Component
 class BracketSyncScheduler(
     private val bracketSyncService: BracketSyncService,
 ) {
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = KotlinLogging.logger {}
 
     @Scheduled(fixedRate = 5 * 60 * 1000)
     fun syncBrackets() {
-        log.info("Starting bracket sync")
+        log.info { "Starting bracket sync" }
         try {
             runBlocking {
                 bracketSyncService.syncAllMappedTournaments()
             }
-            log.info("Finished bracket sync")
+            log.info { "Finished bracket sync" }
         } catch (e: Exception) {
-            log.error("Failed to sync brackets", e)
+            log.error(e) { "Failed to sync brackets" }
         }
     }
 }

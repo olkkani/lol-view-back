@@ -9,14 +9,14 @@ import io.olkkani.lolviewback.adapter.inbound.web.dto.toResponse
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchParticipantRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.time.ZoneId
 
 private val KST: ZoneId = ZoneId.of("Asia/Seoul")
-private val logger = LoggerFactory.getLogger(MatchQueryService::class.java)
+private val logger = KotlinLogging.logger {}
 
 @Service
 class MatchQueryService(
@@ -83,7 +83,7 @@ class MatchQueryService(
             .mapNotNull { match ->
                 val winnerClubId = winsByMatchId[match.id]?.maxByOrNull { it.wins }?.clubId
                 if (winnerClubId == null) {
-                    logger.warn("Match {} is COMPLETED but has no synced MatchSet rows; excluding from head-to-head", match.id)
+                    logger.warn { "Match ${match.id} is COMPLETED but has no synced MatchSet rows; excluding from head-to-head" }
                     null
                 } else {
                     HeadToHeadResponse(matchId = requireNotNull(match.id), winnerClubId = winnerClubId)

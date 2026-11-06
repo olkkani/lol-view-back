@@ -8,7 +8,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.TournamentRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.TournamentExternalId
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 
 @Service
@@ -19,17 +19,17 @@ class TournamentSyncService(
     private val apiClient: LolEsportsApiClient,
     private val externalIdLookupService: ExternalIdLookupService,
 ) {
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = KotlinLogging.logger {}
 
     suspend fun syncNewTournaments() {
-        log.info("Starting tournament sync")
+        log.info { "Starting tournament sync" }
         val activeLeagues = leagueRepository.findByIsActiveTrue()
         val lolesportsIdsByLeagueId = externalIdLookupService.resolveAllLeagues(activeLeagues, Provider.LOLESPORTS)
 
         for (league in activeLeagues) {
             val lolesportsId = lolesportsIdsByLeagueId[league.id]
             if (lolesportsId == null) {
-                log.warn("League {} has no LOLESPORTS mapping — skipping sync for this league", league.id)
+                log.warn { "League ${league.id} has no LOLESPORTS mapping — skipping sync for this league" }
                 continue
             }
 
@@ -51,11 +51,11 @@ class TournamentSyncService(
                     )
                 }
             } catch (e: MissingExternalIdException) {
-                log.warn("Skipping league {} — {}", league.id, e.message)
+                log.warn { "Skipping league ${league.id} — ${e.message}" }
             } catch (e: Exception) {
-                log.error("Failed to fetch tournaments for league {}", league.id, e)
+                log.error(e) { "Failed to fetch tournaments for league ${league.id}" }
             }
         }
-        log.info("Finished tournament sync")
+        log.info { "Finished tournament sync" }
     }
 }

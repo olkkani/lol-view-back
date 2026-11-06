@@ -8,8 +8,8 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KLogger
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import java.time.Duration
 import java.time.Instant
@@ -23,8 +23,9 @@ class BracketSyncService(
     private val pandaScoreClient: PandaScoreClient,
     private val bracketMatchDao: BracketMatchDao,
     private val nowProvider: () -> Instant = Instant::now,
-    private val log: Logger = LoggerFactory.getLogger(BracketSyncService::class.java),
+    private val log: KLogger = KotlinLogging.logger {},
 ) {
+
     // Log-spam guard: an unmapped or persistently-failing tournament must not
     // log once per 5-minute tick forever. Rate-limited to once per hour per
     // lolesports tournament id.
@@ -48,7 +49,7 @@ class BracketSyncService(
                 lolesportsId = externalIdLookupService.resolveTournament(tournament, Provider.LOLESPORTS)
                 pandascoreId = externalIdLookupService.resolveTournament(tournament, Provider.PANDASCORE)
             } catch (e: MissingExternalIdException) {
-                log.warn("Skipping tournament {} — {}", tournament.id, e.message)
+                log.warn { "Skipping tournament ${tournament.id} — ${e.message}" }
                 continue
             }
             try {
@@ -88,7 +89,7 @@ class BracketSyncService(
         e: Exception,
     ) {
         if (shouldLogFailureNow(lolesportsTournamentId)) {
-            log.error("Failed to sync bracket for tournament $lolesportsTournamentId, skipping", e)
+            log.error(e) { "Failed to sync bracket for tournament $lolesportsTournamentId, skipping" }
         }
     }
 }

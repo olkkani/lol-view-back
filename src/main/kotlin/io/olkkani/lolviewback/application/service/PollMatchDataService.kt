@@ -17,7 +17,7 @@ import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import java.time.ZonedDateTime
 
@@ -30,7 +30,7 @@ class PollMatchDataService(
     private val apiClientPort: LolApiClientPort,
     private val externalIdLookupService: ExternalIdLookupService,
 ) {
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = KotlinLogging.logger {}
 
     suspend fun syncUpcomingMatches() {
         for (inProgressTournament in tournamentPollingDao.findInProgressTournaments()) {
@@ -46,7 +46,7 @@ class PollMatchDataService(
             val lolesportsLeagueId = try {
                 externalIdLookupService.resolveLeague(league, Provider.LOLESPORTS)
             } catch (e: MissingExternalIdException) {
-                log.warn("Skipping match state sync for league {} — {}", league.id, e.message)
+                log.warn { "Skipping match state sync for league ${league.id} — ${e.message}" }
                 continue
             }
 
@@ -69,7 +69,7 @@ class PollMatchDataService(
         val lolesportsLeagueId = try {
             externalIdLookupService.resolveLeague(inProgressTournament.league, Provider.LOLESPORTS)
         } catch (e: MissingExternalIdException) {
-            log.warn("Skipping tournament {} — {}", inProgressTournament.id, e.message)
+            log.warn { "Skipping tournament ${inProgressTournament.id} — ${e.message}" }
             return
         }
 
@@ -124,7 +124,7 @@ class PollMatchDataService(
             clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
         }
         if (tbdProfile == null) {
-            log.warn("Canonical TBD club_profiles row is missing — skipping stale TBD participant cleanup for this batch")
+            log.warn { "Canonical TBD club_profiles row is missing — skipping stale TBD participant cleanup for this batch" }
         } else {
             withContext(Dispatchers.IO) {
                 matchPollingDao.deleteStaleTbdParticipants(savedMatches.map { it.id }, tbdProfile.id)

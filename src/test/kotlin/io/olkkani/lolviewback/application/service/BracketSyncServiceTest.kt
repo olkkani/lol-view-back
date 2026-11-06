@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KLogger
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -17,7 +18,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.slf4j.Logger
 import java.time.Instant
 import java.time.LocalDate
 
@@ -87,7 +87,7 @@ class BracketSyncServiceTest {
         every { externalIdLookupService.resolveTournament(tournament101, Provider.LOLESPORTS) } returns "lol-101"
         every { externalIdLookupService.resolveTournament(tournament101, Provider.PANDASCORE) } returns "panda-101"
         coEvery { client.fetchBrackets("panda-101") } throws RuntimeException("PandaScore 500")
-        val log = mockk<Logger>(relaxed = true)
+        val log = mockk<KLogger>(relaxed = true)
 
         val fixedNow = Instant.parse("2026-01-01T00:00:00Z")
         val service = BracketSyncService(
@@ -100,7 +100,7 @@ class BracketSyncServiceTest {
             service.syncAllMappedTournaments()
         }
 
-        verify(exactly = 1) { log.error(any<String>(), any<Throwable>()) }
+        verify(exactly = 1) { log.error(any<Throwable>(), any<() -> Any?>()) }
     }
 
     @Test
@@ -113,7 +113,7 @@ class BracketSyncServiceTest {
         every { externalIdLookupService.resolveTournament(tournament101, Provider.LOLESPORTS) } returns "lol-101"
         every { externalIdLookupService.resolveTournament(tournament101, Provider.PANDASCORE) } returns "panda-101"
         coEvery { client.fetchBrackets("panda-101") } throws RuntimeException("PandaScore 500")
-        val log = mockk<Logger>(relaxed = true)
+        val log = mockk<KLogger>(relaxed = true)
 
         var now = Instant.parse("2026-01-01T00:00:00Z")
         val service = BracketSyncService(
@@ -128,7 +128,7 @@ class BracketSyncServiceTest {
             service.syncAllMappedTournaments()
         }
 
-        verify(exactly = 2) { log.error(any<String>(), any<Throwable>()) }
+        verify(exactly = 2) { log.error(any<Throwable>(), any<() -> Any?>()) }
     }
 
     @Test

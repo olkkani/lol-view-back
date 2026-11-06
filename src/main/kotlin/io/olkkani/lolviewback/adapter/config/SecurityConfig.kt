@@ -8,6 +8,8 @@ import io.olkkani.lolviewback.adapter.inbound.security.PostLoginRedirectAuthoriz
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.env.Environment
+import org.springframework.core.env.Profiles
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -28,6 +30,7 @@ class SecurityConfig(
     private val oAuth2SuccessHandler: OAuth2SuccessHandler,
     private val oAuth2FailureHandler: OAuth2FailureHandler,
     private val postLoginRedirectAuthorizationRequestResolver: PostLoginRedirectAuthorizationRequestResolver,
+    private val environment: Environment,
     @Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>,
 ) {
     @Bean
@@ -41,8 +44,10 @@ class SecurityConfig(
             }.csrf { it.disable() }
             .cors { it.configurationSource(corsConfigurationSource()) }
             .authorizeHttpRequests { authorize ->
+                if (environment.acceptsProfiles(Profiles.of("dev"))) {
+                    authorize.requestMatchers("/test/**").permitAll()
+                }
                 authorize
-
                     .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/refresh", "/auth/logout", "/auth/telegram/callback").permitAll()
                     .requestMatchers(HttpMethod.GET, "/matches", "/matches/**").permitAll()

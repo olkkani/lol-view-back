@@ -13,7 +13,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetPr
 import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.slf4j.LoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 
 @Service
@@ -24,7 +24,7 @@ class PollMatchSetService(
     private val clubRepository: ClubRepository,
     private val matchSetDao: MatchSetDao,
 ) {
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = KotlinLogging.logger {}
 
     suspend fun syncMatchSets() {
         val inProgressMatches =
@@ -41,7 +41,7 @@ class PollMatchSetService(
             try {
                 syncMatchSet(match, savedMatchSetsByMatchId[match.id].orEmpty())
             } catch (e: Exception) {
-                log.error("Failed to sync match sets for match {}", match.matchApiId, e)
+                log.error(e) { "Failed to sync match sets for match ${match.matchApiId}" }
             }
         }
     }
