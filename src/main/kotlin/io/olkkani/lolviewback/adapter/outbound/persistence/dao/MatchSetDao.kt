@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
+import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchParticipantClubProjection
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetProjection
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -16,6 +17,26 @@ class MatchSetDao(
 ) {
     private val matchSet = Tables.MATCH_SETS
     private val clubProfiles = Tables.CLUB_PROFILES
+
+    /** Both teams of each match, from match_participants — present even before any set is won. */
+    fun findParticipantClubsByMatchIdIn(matchIds: List<Long>): List<MatchParticipantClubProjection> {
+        if (matchIds.isEmpty()) return emptyList()
+
+        val participants = Tables.MATCH_PARTICIPANTS
+        return dsl
+            .select(participants.MATCH_ID, participants.CLUB_ID, clubProfiles.ABBREVIATION)
+            .from(participants)
+            .join(clubProfiles).on(clubProfiles.ID.eq(participants.CLUB_PROFILE_ID))
+            .where(participants.MATCH_ID.`in`(matchIds))
+            .and(participants.CLUB_ID.isNotNull)
+            .fetch { record ->
+                MatchParticipantClubProjection(
+                    matchId = requireNotNull(record.get(participants.MATCH_ID)),
+                    clubId = requireNotNull(record.get(participants.CLUB_ID)),
+                    abbreviation = record.get(clubProfiles.ABBREVIATION),
+                )
+            }
+    }
 
     fun findWinCountsByMatchIdIn(
         matchIds: List<Long>,

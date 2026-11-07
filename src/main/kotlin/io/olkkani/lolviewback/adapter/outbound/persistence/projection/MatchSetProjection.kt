@@ -6,3 +6,9 @@ data class MatchSetProjection(
     val abbreviation: String?,
     val wins: Int,
 )
+
+data class MatchParticipantClubProjection(
+    val matchId: Long,
+    val clubId: Long,
+    val abbreviation: String?,
+)

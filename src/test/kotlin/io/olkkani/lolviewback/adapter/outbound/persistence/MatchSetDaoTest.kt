@@ -7,6 +7,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchSet
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType
@@ -136,6 +137,33 @@ class MatchSetDaoTest {
         assertEquals(1, result.size)
         assertEquals(1, result[0].wins)
         assertNull(result[0].abbreviation)
+    }
+
+    @Autowired
+    lateinit var matchParticipantRepository: MatchParticipantRepository
+
+    @Test
+    fun `participant clubs are returned for a match with no sets won yet`() {
+        val t = tournament()
+        val m = match(t, "m4")
+        val club = clubRepository.save(Club(isActive = true))
+        val profile = clubProfileRepository.save(
+            ClubProfile(
+                clubName = "T1",
+                abbreviation = "T1",
+                logoUrl = "https://example.com/t1.png",
+                effectiveFrom = LocalDate.of(2020, 1, 1),
+                effectiveTo = null,
+                club = club,
+            ),
+        )
+        matchParticipantRepository.save(MatchParticipant(match = m, club = club, clubProfile = profile))
+
+        val result = matchSetDao.findParticipantClubsByMatchIdIn(listOf(m.id))
+
+        assertEquals(1, result.size)
+        assertEquals(club.id, result[0].clubId)
+        assertEquals("T1", result[0].abbreviation)
     }
 
     @Test
