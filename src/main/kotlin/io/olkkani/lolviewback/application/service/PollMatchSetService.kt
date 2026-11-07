@@ -9,6 +9,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchSet
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType
+import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchParticipantClubProjection
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetProjection
 import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import kotlinx.coroutines.Dispatchers
@@ -36,10 +37,18 @@ class PollMatchSetService(
             matchSetDao
                 .findWinCountsByMatchIdIn(inProgressMatches.map { it.id }, matchDates)
                 .groupBy { it.matchId }
+        val participantsByMatchId: Map<Long, List<MatchParticipantClubProjection>> =
+            matchSetDao
+                .findParticipantClubsByMatchIdIn(inProgressMatches.map { it.id })
+                .groupBy { it.matchId }
 
         for (match in inProgressMatches) {
             try {
-                syncMatchSet(match, savedMatchSetsByMatchId[match.id].orEmpty())
+                syncMatchSet(
+                    match,
+                    savedMatchSetsByMatchId[match.id].orEmpty(),
+                    participantsByMatchId[match.id].orEmpty(),
+                )
             } catch (e: Exception) {
                 log.error(e) { "Failed to sync match sets for match ${match.matchApiId}" }
             }
@@ -49,6 +58,7 @@ class PollMatchSetService(
     private suspend fun syncMatchSet(
         match: Match,
         savedMatchSets: List<MatchSetProjection>,
+        participants: List<MatchParticipantClubProjection>,
     ) {
         val apiInProgressSetResponse = apiClientPort.fetchMatchSet(match.matchApiId) ?: return
         val apiInProgressMatchData = apiInProgressSetResponse.match
@@ -66,12 +76,15 @@ class PollMatchSetService(
 
         val apiTeamA = apiMatchTeams.first()
         val apiTeamB = apiMatchTeams.last()
-        val savedTeamA =
-            savedMatchSets.find { it.abbreviation == apiTeamA.code }
+        // Teams come from match_participants, not match_sets: a team with no wins yet has no match_sets row.
+        val teamAClubId =
+            participants.find { it.abbreviation == apiTeamA.code }?.clubId
                 ?: error("No saved club found for team ${apiTeamA.code} on match ${match.matchApiId}")
-        val savedTeamB =
-            savedMatchSets.find { it.abbreviation == apiTeamB.code }
+        val teamBClubId =
+            participants.find { it.abbreviation == apiTeamB.code }?.clubId
                 ?: error("No saved club found for team ${apiTeamB.code} on match ${match.matchApiId}")
+        val teamASavedWins = savedMatchSets.find { it.clubId == teamAClubId }?.wins ?: 0
+        val teamBSavedWins = savedMatchSets.find { it.clubId == teamBClubId }?.wins ?: 0
 
         val matchRef =
             withContext(Dispatchers.IO) {
@@ -80,20 +93,20 @@ class PollMatchSetService(
 
         // Distribute each team's newly-gained wins across the newly completed games,
         // in order, since the API only reports final win totals per team, not per game.
-        var teamAWinsRemaining = apiTeamA.result.gameWins - savedTeamA.wins
-        var teamBWinsRemaining = apiTeamB.result.gameWins - savedTeamB.wins
+        var teamAWinsRemaining = apiTeamA.result.gameWins - teamASavedWins
+        var teamBWinsRemaining = apiTeamB.result.gameWins - teamBSavedWins
 
         for (apiCompletedGame in newlyCompletedGames) {
             val winningClubId =
                 when {
                     teamAWinsRemaining > 0 -> {
                         teamAWinsRemaining--
-                        savedTeamA.clubId
+                        teamAClubId
                     }
 
                     teamBWinsRemaining > 0 -> {
                         teamBWinsRemaining--
-                        savedTeamB.clubId
+                        teamBClubId
                     }
 
                     else -> {
