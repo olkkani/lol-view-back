@@ -39,7 +39,8 @@ class ClubProfileJooqRepository(
                 clubProfiles.CLUB_ID
                     .eq(userFollowedClubs.CLUB_ID)
                     .and(userFollowedClubs.USER_ID.eq(userId)),
-            ).where(clubProfiles.EFFECTIVE_FROM.le(today))
+            ).where(clubProfiles.CLUB_ID.isNotNull) // TBD sentinel has no club and can't be followed
+            .and(clubProfiles.EFFECTIVE_FROM.le(today))
             .and(clubProfiles.EFFECTIVE_TO.isNull.or(clubProfiles.EFFECTIVE_TO.gt(today)))
             .fetch { record ->
                 ClubWithFollowProjection(
