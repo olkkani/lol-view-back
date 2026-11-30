@@ -26,6 +26,7 @@ class TournamentPollingDao(
             .where(
                 tournament.START_DATE.le(today.plusDays(7))
                     .and(tournament.END_DATE.ge(today))
+                    .and(league.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
             )
             .fetch { record ->
                 record.value1().toEntity(record.value2().toEntity())

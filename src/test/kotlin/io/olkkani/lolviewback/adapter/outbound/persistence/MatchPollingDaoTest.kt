@@ -348,7 +348,8 @@ class MatchPollingDaoTest {
     @Test
     fun `findMatchesToPoll returns only started matches that are not completed`() {
         val tournament = tournament()
-        tournament.league.leagueKind = LeagueKind.EVENT
+        val eventTournament = tournament()
+        eventTournament.league.leagueKind = LeagueKind.EVENT
         entityManager.flush()
         val now = ZonedDateTime.now()
         fun polled(apiId: String, startOffsetHours: Long, state: MatchState) =
@@ -362,6 +363,7 @@ class MatchPollingDaoTest {
                 polled("started-in-progress", -1, MatchState.IN_PROGRESS),
                 polled("started-completed", -1, MatchState.COMPLETED),
                 polled("future-unstarted", 1, MatchState.UNSTARTED),
+                match(eventTournament, "event-started").apply { startTime = now.minusHours(1) },
             ),
         )
 
@@ -369,7 +371,7 @@ class MatchPollingDaoTest {
 
         assertEquals(setOf("started-unstarted", "started-in-progress"), result.map { it.matchApiId }.toSet())
         assertTrue(result.all { it.league.id == tournament.league.id })
-        assertTrue(result.all { it.league.leagueKind == LeagueKind.EVENT })
+        assertTrue(result.all { it.league.leagueKind == LeagueKind.REGULAR })
     }
 
     @Test

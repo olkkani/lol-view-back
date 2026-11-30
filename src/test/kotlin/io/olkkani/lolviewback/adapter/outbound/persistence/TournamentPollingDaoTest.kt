@@ -46,7 +46,7 @@ class TournamentPollingDaoTest {
     @Test
     fun `finds a tournament in progress within the next 7 days and maps its league`() {
         val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK, leagueKind = LeagueKind.EVENT),
+            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK),
         )
         val tournament = tournamentRepository.save(
             Tournament(tournamentName = "LCK Summer 2026", startDate = today.minusDays(30), endDate = today.plusDays(3), league = league),
@@ -60,7 +60,30 @@ class TournamentPollingDaoTest {
         assertEquals(tournament.id, found.id)
         assertEquals(league.id, found.league.id)
         assertEquals(LogoBackdrop.DARK, found.league.logoBackdrop)
-        assertEquals(LeagueKind.EVENT, found.league.leagueKind)
+        assertEquals(LeagueKind.REGULAR, found.league.leagueKind)
+    }
+
+    @Test
+    fun `returns only tournaments of REGULAR leagues`() {
+        fun inProgress(name: String, kind: LeagueKind) = tournamentRepository.save(
+            Tournament(
+                tournamentName = name,
+                startDate = today.minusDays(1),
+                endDate = today.plusDays(1),
+                league = leagueRepository.save(
+                    League(leagueName = name, logoUrl = "https://example.com/l.png", isActive = true, leagueKind = kind),
+                ),
+            ),
+        )
+        val regular = inProgress("Regular Cup", LeagueKind.REGULAR)
+        val event = inProgress("Event Cup", LeagueKind.EVENT)
+        entityManager.flush()
+        entityManager.clear()
+
+        val ids = tournamentPollingDao.findInProgressTournaments().map { it.id }
+
+        assertTrue(regular.id in ids)
+        assertTrue(event.id !in ids)
     }
 
     @Test

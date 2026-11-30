@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import org.springframework.data.domain.Pageable
@@ -31,7 +32,7 @@ interface MatchRepository : JpaRepository<Match, Long> {
         end: ZonedDateTime,
     ): List<Match>
 
-    fun findAllByMatchState(matchState: MatchState): List<Match>
+    fun findAllByMatchStateAndTournamentLeagueLeagueKind(matchState: MatchState, leagueKind: LeagueKind): List<Match>
 
     /**
      * Head-to-head lookup: both clubId1 and clubId2 must have a MatchParticipant

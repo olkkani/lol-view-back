@@ -127,7 +127,7 @@ class MatchPollingDao(
 
     /**
      * Matches whose start_time has passed but are not yet COMPLETED — the ones whose
-     * match_state may have moved on at the API since they were last saved.
+     * match_state may have moved on at the API since they were last saved. REGULAR leagues only.
      */
     fun findMatchesToPoll(now: ZonedDateTime): List<MatchPollTarget> =
         dsl.select(matches.MATCH_API_ID, matches.MATCH_STATE, leagues)
@@ -136,6 +136,7 @@ class MatchPollingDao(
             .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
             .where(matches.START_TIME.le(now.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime()))
             .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
+            .and(leagues.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
             .fetch { record ->
                 val league = record.value3()
                 MatchPollTarget(

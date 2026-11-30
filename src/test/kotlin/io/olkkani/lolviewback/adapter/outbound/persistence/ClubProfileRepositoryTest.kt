@@ -1,6 +1,8 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import jakarta.persistence.EntityManager
@@ -40,6 +42,25 @@ class ClubProfileRepositoryTest {
         effectiveTo = LocalDate.of(2099, 1, 1),
         logoBackdrop = logoBackdrop,
     )
+
+    @Test
+    fun `findByAbbreviationIn excludes profiles of EVENT clubs but keeps STANDING and club-less ones`() {
+        fun persisted(abbreviation: String, kind: ClubKind?): ClubProfile {
+            val club = kind?.let { Club(isActive = true, clubKind = it).also(entityManager::persist) }
+            return clubProfileRepository.save(clubProfile().also { it.abbreviation = abbreviation; it.club = club })
+        }
+        val standing = persisted("KOR", ClubKind.STANDING)
+        val event = persisted("KOR", ClubKind.EVENT)
+        val clubless = persisted("NEW", null)
+        clubProfileRepository.flush()
+        entityManager.clear()
+
+        val found = clubProfileRepository.findByAbbreviationIn(listOf("KOR", "NEW"))
+
+        assertEquals(setOf(standing.id, clubless.id), found.map { it.id }.toSet())
+        assertEquals(ClubKind.EVENT, clubProfileRepository.findById(event.id).get().club?.clubKind)
+        assertEquals(emptyList<ClubProfile>(), clubProfileRepository.findByAbbreviationIn(emptyList()))
+    }
 
     @Test
     fun `logoBackdrop persists and reads back as the same enum constant`() {

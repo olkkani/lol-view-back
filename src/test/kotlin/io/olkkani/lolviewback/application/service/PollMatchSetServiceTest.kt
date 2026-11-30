@@ -23,6 +23,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType
@@ -63,7 +64,7 @@ class PollMatchSetServiceTest {
 
         val inProgressMatch = match()
 
-        every { matchRepository.findAllByMatchState(MatchState.IN_PROGRESS) } returns listOf(inProgressMatch)
+        every { matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR) } returns listOf(inProgressMatch)
         every { matchSetDao.findWinCountsByMatchIdIn(any(), any()) } returns emptyList()
         every { matchSetDao.findParticipantClubsByMatchIdIn(any()) } returns emptyList()
         coEvery { apiClientPort.fetchMatchSet(inProgressMatch.matchApiId) } returns null
@@ -88,7 +89,7 @@ class PollMatchSetServiceTest {
         val t1 = Club(isActive = true)
         val gen = Club(isActive = true)
 
-        every { matchRepository.findAllByMatchState(MatchState.IN_PROGRESS) } returns listOf(inProgressMatch)
+        every { matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR) } returns listOf(inProgressMatch)
         every { matchRepository.getReferenceById(inProgressMatch.id) } returns inProgressMatch
         every { matchSetDao.findWinCountsByMatchIdIn(any(), any()) } returns emptyList()
         every { matchSetDao.findParticipantClubsByMatchIdIn(any()) } returns listOf(
