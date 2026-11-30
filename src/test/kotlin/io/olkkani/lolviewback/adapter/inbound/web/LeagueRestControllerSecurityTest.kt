@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.inbound.web
 
-import tools.jackson.databind.ObjectMapper
 import io.olkkani.lolviewback.ContextTest
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Role
 import io.olkkani.lolviewback.application.auth.JwtService
@@ -15,6 +14,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Verifies the ADMIN gate on LeagueRestController end-to-end through real Spring Security
