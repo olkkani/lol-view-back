@@ -1,0 +1,9 @@
+# classpath:/config/ outranks the main application.yaml, including its profile documents, so every test that
+# runs migrations seeds these dummies with or without the direnv shell. Never put real URLs here.
+spring:
+  flyway:
+    placeholders:
+      lolApiUrlTournament: http://dummy.test/tournament?leagueId=
+      lolApiUrlMatch: http://dummy.test/match?leagueId=
+      lolApiUrlSets: http://dummy.test/sets?matchId=
+      pandascoreApiUrlBrackets: http://dummy.test/tournaments/

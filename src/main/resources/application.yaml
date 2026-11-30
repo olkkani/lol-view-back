@@ -27,6 +27,13 @@ spring:
     scheduling:
       pool:
         size: 4
+  # Read once, when V2.3 seeds provider_endpoints.
+  flyway:
+    placeholders:
+      lolApiUrlTournament: ${LOL_API_URL_TOURNAMENT}
+      lolApiUrlMatch: ${LOL_API_URL_MATCH}
+      lolApiUrlSets: ${LOL_API_URL_SETS}
+      pandascoreApiUrlBrackets: ${PANDASCORE_API_URL_BRACKETS}
   # persistence
   jpa:
     hibernate:
