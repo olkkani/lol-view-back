@@ -4,6 +4,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
@@ -347,6 +348,8 @@ class MatchPollingDaoTest {
     @Test
     fun `findMatchesToPoll returns only started matches that are not completed`() {
         val tournament = tournament()
+        tournament.league.leagueKind = LeagueKind.EVENT
+        entityManager.flush()
         val now = ZonedDateTime.now()
         fun polled(apiId: String, startOffsetHours: Long, state: MatchState) =
             match(tournament, apiId).apply {
@@ -366,6 +369,7 @@ class MatchPollingDaoTest {
 
         assertEquals(setOf("started-unstarted", "started-in-progress"), result.map { it.matchApiId }.toSet())
         assertTrue(result.all { it.league.id == tournament.league.id })
+        assertTrue(result.all { it.league.leagueKind == LeagueKind.EVENT })
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
@@ -146,6 +147,7 @@ class MatchPollingDao(
                         logoUrl = league.logoUrl,
                         isActive = league.isActive,
                         logoBackdrop = league.logoBackdrop?.let { LogoBackdrop.valueOf(it) },
+                        leagueKind = LeagueKind.valueOf(league.leagueKind),
                     ),
                 )
             }

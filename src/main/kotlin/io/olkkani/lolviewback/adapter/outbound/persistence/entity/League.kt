@@ -18,4 +18,9 @@ class League(
 
     @Enumerated(EnumType.STRING)
     var logoBackdrop: LogoBackdrop? = null,
+
+    @Enumerated(EnumType.STRING)
+    var leagueKind: LeagueKind = LeagueKind.REGULAR,
 )
+
+enum class LeagueKind { REGULAR, EVENT }

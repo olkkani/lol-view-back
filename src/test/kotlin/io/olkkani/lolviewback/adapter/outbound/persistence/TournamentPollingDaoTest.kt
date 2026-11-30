@@ -2,6 +2,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.TournamentPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 import jakarta.persistence.EntityManager
@@ -45,7 +46,7 @@ class TournamentPollingDaoTest {
     @Test
     fun `finds a tournament in progress within the next 7 days and maps its league`() {
         val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK),
+            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK, leagueKind = LeagueKind.EVENT),
         )
         val tournament = tournamentRepository.save(
             Tournament(tournamentName = "LCK Summer 2026", startDate = today.minusDays(30), endDate = today.plusDays(3), league = league),
@@ -59,6 +60,7 @@ class TournamentPollingDaoTest {
         assertEquals(tournament.id, found.id)
         assertEquals(league.id, found.league.id)
         assertEquals(LogoBackdrop.DARK, found.league.logoBackdrop)
+        assertEquals(LeagueKind.EVENT, found.league.leagueKind)
     }
 
     @Test
