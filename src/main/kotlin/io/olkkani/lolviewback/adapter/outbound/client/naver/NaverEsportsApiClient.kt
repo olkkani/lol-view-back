@@ -43,7 +43,11 @@ class NaverEsportsApiClient(
             .evictInBackground(Duration.ofSeconds(30))
             .build()
     private val httpClient = HttpClient.create(connectionProvider).responseTimeout(Duration.ofSeconds(10))
-    private val webClient = webClientBuilder.clientConnector(ReactorClientHttpConnector(httpClient)).build()
+    private val webClient =
+        webClientBuilder
+            .clientConnector(ReactorClientHttpConnector(httpClient))
+            .codecs { it.defaultCodecs().maxInMemorySize(2 * 1024 * 1024) }
+            .build()
 
     suspend fun fetchMonth(
         topLeagueId: String,

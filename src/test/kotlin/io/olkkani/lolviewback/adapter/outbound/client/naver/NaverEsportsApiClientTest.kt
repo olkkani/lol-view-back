@@ -56,6 +56,20 @@ class NaverEsportsApiClientTest {
     }
 
     @Test
+    fun `fetchMonth accepts a response larger than 256KB`() {
+        val schedule = fetch("""{"code":200,"content":{"teams":[],"matches":[]},"pad":"${"a".repeat(300_000)}"}""")
+
+        assertEquals(0, schedule.matches.size)
+    }
+
+    @Test
+    fun `fetchMonth fails when code is 200 but content is null`() {
+        assertThrows<IllegalStateException> {
+            fetch("""{"code":200,"content":null}""")
+        }
+    }
+
+    @Test
     fun `naverMatchState maps known statuses only`() {
         assertEquals(MatchState.UNSTARTED, naverMatchState("BEFORE"))
         assertEquals(MatchState.COMPLETED, naverMatchState("RESULT"))
