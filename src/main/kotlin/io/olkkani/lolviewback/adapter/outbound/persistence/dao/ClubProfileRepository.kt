@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query
 interface ClubProfileRepository : JpaRepository<ClubProfile, Long>{
     fun findByAbbreviation(abbreviation: String): ClubProfile?
 
+    fun findFirstByClubIdOrderByEffectiveFromDesc(clubId: Long): ClubProfile?
+
     // LEFT JOIN is required: an implicit p.club.clubKind join would drop club-less profiles.
     @Query(
         """

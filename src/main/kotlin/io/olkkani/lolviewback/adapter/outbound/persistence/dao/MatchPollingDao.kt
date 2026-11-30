@@ -153,6 +153,36 @@ class MatchPollingDao(
                 )
             }
 
+    /** Sets start_time (stored as UTC) and, when [state] is not null, match_state. */
+    fun updateSchedule(matchApiId: String, startTime: ZonedDateTime, state: MatchState?) {
+        var update = dsl.update(matches)
+            .set(matches.START_TIME, startTime.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime())
+        if (state != null) update = update.set(matches.MATCH_STATE, state.name)
+        update.where(matches.MATCH_API_ID.eq(matchApiId)).execute()
+    }
+
+    /** Deletes the match's participants, then inserts [participants] (same-profile rows collapse to one). */
+    fun replaceParticipants(matchId: Long, participants: List<MatchParticipant>) {
+        dsl.deleteFrom(matchParticipants).where(matchParticipants.MATCH_ID.eq(matchId)).execute()
+        upsertParticipants(participants)
+    }
+
+    /** Start times of EVENT-league matches not yet COMPLETED, with from <= start_time <= to. */
+    fun findUnfinishedEventStartTimes(from: ZonedDateTime, to: ZonedDateTime): List<ZonedDateTime> =
+        dsl.select(matches.START_TIME)
+            .from(matches)
+            .join(tournaments).on(matches.TOURNAMENT_ID.eq(tournaments.ID))
+            .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
+            .where(leagues.LEAGUE_KIND.eq(LeagueKind.EVENT.name))
+            .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
+            .and(
+                matches.START_TIME.between(
+                    from.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
+                    to.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
+                ),
+            )
+            .fetch { it.value1()!!.atZone(ZoneId.of("UTC")) }
+
     fun updateMatchStates(stateByMatchApiId: Map<String, MatchState>) {
         stateByMatchApiId.entries
             .groupBy({ it.value }, { it.key })

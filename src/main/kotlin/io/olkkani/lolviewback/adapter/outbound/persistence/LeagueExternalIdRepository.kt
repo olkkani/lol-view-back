@@ -18,4 +18,9 @@ interface LeagueExternalIdRepository : JpaRepository<LeagueExternalId, Long> {
     fun findByEntityId(entityId: Long): List<LeagueExternalId>
 
     fun findByEntityIdIn(entityIds: List<Long>): List<LeagueExternalId>
+
+    fun findByProviderAndExternalId(
+        provider: Provider,
+        externalId: String,
+    ): LeagueExternalId?
 }

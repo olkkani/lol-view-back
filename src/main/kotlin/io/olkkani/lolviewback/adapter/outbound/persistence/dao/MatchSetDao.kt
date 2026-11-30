@@ -2,6 +2,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchParticipantClubProjection
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetProjection
+import io.hypersistence.tsid.TSID
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.generated.Tables
@@ -36,6 +37,18 @@ class MatchSetDao(
                     abbreviation = record.get(clubProfiles.ABBREVIATION),
                 )
             }
+    }
+
+    /** Deletes the match's sets, then inserts [sets] (`setApiId to winClubId`) numbered from 1. */
+    fun replaceSets(matchId: Long, sets: List<Pair<String, Long>>) {
+        dsl.deleteFrom(matchSet).where(matchSet.MATCH_ID.eq(matchId)).execute()
+        if (sets.isEmpty()) return
+
+        val insert = dsl.insertInto(matchSet, matchSet.ID, matchSet.SET_API_ID, matchSet.SET_NUMBER, matchSet.SET_WIN_CLUB_ID, matchSet.MATCH_ID)
+        sets.forEachIndexed { index, (setApiId, winClubId) ->
+            insert.values(TSID.Factory.getTsid().toLong(), setApiId, index + 1, winClubId, matchId)
+        }
+        insert.execute()
     }
 
     fun findWinCountsByMatchIdIn(
