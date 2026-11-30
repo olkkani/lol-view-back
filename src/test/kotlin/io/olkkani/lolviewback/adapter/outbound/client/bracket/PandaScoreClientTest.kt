@@ -1,6 +1,13 @@
 package io.olkkani.lolviewback.adapter.outbound.client.bracket
 
+import io.mockk.every
+import io.mockk.mockk
 import io.olkkani.lolviewback.adapter.config.PandaScoreProperties
+import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
+import io.olkkani.lolviewback.adapter.outbound.persistence.ProviderEndpointRepository
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ProviderEndpoint
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -62,17 +69,7 @@ class PandaScoreClientTest {
                 }
                 .bindNow()
 
-        val client =
-            PandaScoreClient(
-                properties =
-                    PandaScoreProperties(
-                        token = "test-token",
-                        url = PandaScoreProperties.Url(
-                            brackets = "http://localhost:${server!!.port()}/tournaments/",
-                        ),
-                    ),
-                webClientBuilder = WebClient.builder(),
-            )
+        val client = client()
 
         val result = runBlocking { client.fetchBrackets("21722") }
 
@@ -86,12 +83,14 @@ class PandaScoreClientTest {
     @Test
     fun `sends the token as an Authorization Bearer header, not a query parameter`() {
         var capturedAuthHeader: String? = null
+        var capturedUri: String? = null
 
         server =
             HttpServer.create()
                 .host("localhost")
                 .route { routes ->
                     routes.get("/tournaments/21722/brackets") { request, response ->
+                        capturedUri = request.uri()
                         capturedAuthHeader = request.requestHeaders().get("Authorization")
                         response
                             .header("Content-Type", "application/json")
@@ -100,20 +99,11 @@ class PandaScoreClientTest {
                 }
                 .bindNow()
 
-        val client =
-            PandaScoreClient(
-                properties =
-                    PandaScoreProperties(
-                        token = "secret-token-value",
-                        url = PandaScoreProperties.Url(
-                            brackets = "http://localhost:${server!!.port()}/tournaments/",
-                        ),
-                    ),
-                webClientBuilder = WebClient.builder(),
-            )
+        val client = client(token = "secret-token-value")
 
         runBlocking { client.fetchBrackets("21722") }
 
+        assertEquals("/tournaments/21722/brackets", capturedUri)
         assertEquals("Bearer secret-token-value", capturedAuthHeader)
     }
 
@@ -143,21 +133,26 @@ class PandaScoreClientTest {
                 }
                 .bindNow()
 
-        val client =
-            PandaScoreClient(
-                properties =
-                    PandaScoreProperties(
-                        token = "test-token",
-                        url = PandaScoreProperties.Url(
-                            brackets = "http://localhost:${server!!.port()}/tournaments/",
-                        ),
-                    ),
-                webClientBuilder = WebClient.builder(),
-            )
+        val client = client()
 
         val result = runBlocking { client.fetchBrackets("21722") }
 
         assertEquals(emptyList(), result)
         assertEquals(2, attempts.get(), "expected exactly one retry after the reset attempt")
+    }
+
+    private fun client(token: String = "test-token"): PandaScoreClient {
+        val repository = mockk<ProviderEndpointRepository>()
+        every { repository.findByProviderAndKind(Provider.PANDASCORE, EndpointKind.BRACKETS) } returns
+            ProviderEndpoint(
+                provider = Provider.PANDASCORE,
+                kind = EndpointKind.BRACKETS,
+                urlTemplate = "http://localhost:${server!!.port()}/tournaments/{tournamentId}/brackets",
+            )
+        return PandaScoreClient(
+            properties = PandaScoreProperties(token = token),
+            endpointResolver = ProviderEndpointResolver(repository),
+            webClientBuilder = WebClient.builder(),
+        )
     }
 }
