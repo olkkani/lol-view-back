@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.ClubWithFollowProjection
 import org.jooq.DSLContext
 import org.jooq.generated.Tables
@@ -13,6 +14,7 @@ class ClubProfileJooqRepository(
 ) {
     private val userFollowedClubs = Tables.USER_FOLLOWED_CLUBS
     private val clubProfiles = Tables.CLUB_PROFILES
+    private val clubs = Tables.CLUBS
 
     fun findAllActive(
         userId: Long,
@@ -34,12 +36,14 @@ class ClubProfileJooqRepository(
                 clubProfiles.REGION,
                 isFollowed,
             ).from(clubProfiles)
+            .join(clubs) // inner join also drops the TBD sentinel, which has no club and can't be followed
+            .on(clubs.ID.eq(clubProfiles.CLUB_ID))
             .leftJoin(userFollowedClubs)
             .on(
                 clubProfiles.CLUB_ID
                     .eq(userFollowedClubs.CLUB_ID)
                     .and(userFollowedClubs.USER_ID.eq(userId)),
-            ).where(clubProfiles.CLUB_ID.isNotNull) // TBD sentinel has no club and can't be followed
+            ).where(clubs.CLUB_KIND.eq(ClubKind.STANDING.name))
             .and(clubProfiles.EFFECTIVE_FROM.le(today))
             .and(clubProfiles.EFFECTIVE_TO.isNull.or(clubProfiles.EFFECTIVE_TO.gt(today)))
             .fetch { record ->

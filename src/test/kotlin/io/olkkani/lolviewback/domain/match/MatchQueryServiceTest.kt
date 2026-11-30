@@ -270,6 +270,32 @@ class MatchQueryServiceTest {
     }
 
     @Test
+    fun `findHeadToHead leaves out a drawn series and reports the winner of a 2-0 series`() {
+        val tournament = mockk<Tournament>()
+        val currentMatch = completedMatch(100L, ZonedDateTime.of(2026, 9, 1, 14, 0, 0, 0, kst), tournament)
+        val clubProfile = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
+        every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
+            MatchParticipant(match = currentMatch, club = Club(id = 10L, isActive = true), clubProfile = clubProfile),
+            MatchParticipant(match = currentMatch, club = Club(id = 20L, isActive = true), clubProfile = clubProfile),
+        )
+        val drawn = completedMatch(2L, ZonedDateTime.of(2026, 8, 3, 0, 0, 0, 0, kst), tournament)
+        val swept = completedMatch(1L, ZonedDateTime.of(2026, 8, 2, 0, 0, 0, 0, kst), tournament)
+        every {
+            matchRepository.findHeadToHeadBefore(10L, 20L, currentMatch.startTime, PageRequest.of(0, 5))
+        } returns listOf(drawn, swept)
+        every { matchSetDao.findWinCountsByMatchIdIn(listOf(2L, 1L), any()) } returns listOf(
+            MatchSetProjection(matchId = 2L, clubId = 10L, abbreviation = "A", wins = 1),
+            MatchSetProjection(matchId = 2L, clubId = 20L, abbreviation = "B", wins = 1),
+            MatchSetProjection(matchId = 1L, clubId = 20L, abbreviation = "B", wins = 2),
+        )
+
+        val result = service.findHeadToHead(100L)
+
+        assertEquals(listOf(HeadToHeadResponse(matchId = 1L, winnerClubId = 20L)), result)
+    }
+
+    @Test
     fun `findHeadToHead throws MatchNotFoundException when matchId does not exist`() {
         every { matchRepository.findById(999L) } returns Optional.empty()
 

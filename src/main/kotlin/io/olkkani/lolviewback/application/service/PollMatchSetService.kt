@@ -144,6 +144,7 @@ class PollMatchSetService(
     private fun winsToClinchSeries(matchType: MatchType): Int =
         when (matchType) {
             MatchType.BO1 -> 1
+            MatchType.BO2 -> 2
             MatchType.BO3 -> 2
             MatchType.BO5 -> 3
         }

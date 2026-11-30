@@ -2,6 +2,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -50,5 +51,25 @@ class ClubProfileJooqRepositoryTest {
 
         assertTrue("TST" in abbreviations)
         assertFalse("TBD" in abbreviations)
+    }
+
+    @Test
+    fun `findAllActive includes STANDING club profiles and excludes EVENT club profiles`() {
+        listOf("STD" to ClubKind.STANDING, "EVT" to ClubKind.EVENT).forEach { (abbreviation, kind) ->
+            clubProfileRepository.save(
+                ClubProfile(
+                    clubName = "$abbreviation Club",
+                    abbreviation = abbreviation,
+                    logoUrl = "https://example.com/$abbreviation.png",
+                    effectiveFrom = LocalDate.now().minusYears(1),
+                    club = clubRepository.save(Club(isActive = true, clubKind = kind)),
+                ),
+            )
+        }
+
+        val abbreviations = clubProfileJooqRepository.findAllActive(userId = 1L).map { it.abbreviation }
+
+        assertTrue("STD" in abbreviations)
+        assertFalse("EVT" in abbreviations)
     }
 }
