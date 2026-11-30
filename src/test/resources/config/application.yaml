@@ -7,3 +7,7 @@ spring:
       lolApiUrlMatch: http://dummy.test/match?leagueId=
       lolApiUrlSets: http://dummy.test/sets?matchId=
       pandascoreApiUrlBrackets: http://dummy.test/tournaments/
+# "-" disables the cron. The seeded Naver URL is the real one, so these jobs must never fire in tests.
+naver-sync:
+  daily-cron: "-"
+  live-cron: "-"
