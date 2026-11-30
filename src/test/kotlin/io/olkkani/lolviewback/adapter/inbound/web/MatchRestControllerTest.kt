@@ -12,6 +12,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.application.auth.JwtService
 import io.olkkani.lolviewback.application.service.MatchQueryService
+import io.olkkani.lolviewback.application.service.PollMatchDataService
 import jakarta.servlet.ServletException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -35,6 +36,9 @@ class MatchRestControllerTest {
     class MockConfig {
         @Bean
         fun matchQueryService(): MatchQueryService = mockk()
+
+        @Bean
+        fun pollMatchDataService(): PollMatchDataService = mockk()
 
         @Bean
         fun jwtService(): JwtService = mockk()
@@ -66,7 +70,7 @@ class MatchRestControllerTest {
             .andExpect {
                 status { isOk() }
                 jsonPath("$[0].id") { value(1) }
-                jsonPath("$[0].matchState") { value("ONGOING") }
+                jsonPath("$[0].matchState") { value("IN_PROGRESS") }
                 jsonPath("$[0].clubs[0].logoBackdrop") { value("DARK") }
             }
     }

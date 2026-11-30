@@ -1,6 +1,7 @@
 package io.olkkani.lolviewback.adapter.inbound.web
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
+import io.olkkani.lolviewback.ContextTest
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Role
 import io.olkkani.lolviewback.application.auth.JwtService
 import org.junit.jupiter.api.Test
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.put
  * AOP proxy that enforces @PreAuthorize, so this is the only place that check is exercised.
  */
 @SpringBootTest
+@ContextTest
 @AutoConfigureMockMvc
 class LeagueRestControllerSecurityTest {
     @Autowired
