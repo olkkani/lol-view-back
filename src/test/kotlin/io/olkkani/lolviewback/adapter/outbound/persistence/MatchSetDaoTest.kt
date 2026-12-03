@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetRepository
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -31,7 +31,6 @@ import java.time.ZonedDateTime
 @TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 class MatchSetDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -63,9 +62,10 @@ class MatchSetDaoTest {
     private val today = LocalDate.of(2026, 8, 31)
 
     private fun tournament(): Tournament {
-        val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
-        )
+        val league =
+            leagueRepository.save(
+                League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+            )
         return tournamentRepository.save(
             Tournament(
                 tournamentName = "LCK Summer 2026",
@@ -76,7 +76,10 @@ class MatchSetDaoTest {
         )
     }
 
-    private fun match(t: Tournament, apiId: String) = matchRepository.save(
+    private fun match(
+        t: Tournament,
+        apiId: String,
+    ) = matchRepository.save(
         Match(
             startTime = ZonedDateTime.now(kst),
             matchType = MatchType.BO3,
@@ -149,16 +152,17 @@ class MatchSetDaoTest {
         val t = tournament()
         val m = match(t, "m4")
         val club = clubRepository.save(Club(isActive = true))
-        val profile = clubProfileRepository.save(
-            ClubProfile(
-                clubName = "T1",
-                abbreviation = "T1",
-                logoUrl = "https://example.com/t1.png",
-                effectiveFrom = LocalDate.of(2020, 1, 1),
-                effectiveTo = null,
-                club = club,
-            ),
-        )
+        val profile =
+            clubProfileRepository.save(
+                ClubProfile(
+                    clubName = "T1",
+                    abbreviation = "T1",
+                    logoUrl = "https://example.com/t1.png",
+                    effectiveFrom = LocalDate.of(2020, 1, 1),
+                    effectiveTo = null,
+                    club = club,
+                ),
+            )
         matchParticipantRepository.save(MatchParticipant(match = m, club = club, clubProfile = profile))
 
         val result = matchSetDao.findParticipantClubsByMatchIdIn(listOf(m.id))

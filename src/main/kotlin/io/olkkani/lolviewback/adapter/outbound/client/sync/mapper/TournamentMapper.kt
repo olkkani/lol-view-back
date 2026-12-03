@@ -4,11 +4,10 @@ import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.TournamentApiResp
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 
-fun TournamentApiResponse.toEntity(league: League): Tournament {
-    return Tournament(
+fun TournamentApiResponse.toEntity(league: League): Tournament =
+    Tournament(
         tournamentName = this.name,
         startDate = this.startDate,
         endDate = this.endDate,
         league = league,
     )
-}

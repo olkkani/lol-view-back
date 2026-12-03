@@ -17,7 +17,6 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
@@ -28,8 +27,7 @@ import java.time.Instant
 import java.util.Base64
 import java.util.Optional
 
-class OAuth2SuccessHandlerTest(
-) {
+class OAuth2SuccessHandlerTest {
     private val resolveIdentityService = mockk<ResolveIdentityService>()
     private val jwtService = mockk<JwtService>()
     private val refreshTokenService = mockk<RefreshTokenService>()

@@ -1,10 +1,10 @@
 package io.olkkani.lolviewback.domain.auth
 
+import io.jsonwebtoken.Jwts
+import io.jsonwebtoken.security.Keys
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Role
 import io.olkkani.lolviewback.application.auth.JwtParseResult
 import io.olkkani.lolviewback.application.auth.JwtService
-import io.jsonwebtoken.Jwts
-import io.jsonwebtoken.security.Keys
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -12,7 +12,6 @@ import java.util.Base64
 import java.util.Date
 
 class JwtServiceTest {
-
     private val secret = Base64.getEncoder().encodeToString("a".repeat(32).toByteArray())
     private val service = JwtService(secret = secret, accessExpirationMinutes = 1440)
 
@@ -79,12 +78,14 @@ class JwtServiceTest {
         // Simulates a token issued before this change shipped.
         val key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(secret))
         val now = Date()
-        val preMigrationToken = Jwts.builder()
-            .subject("42")
-            .issuedAt(now)
-            .expiration(Date(now.time + 60_000))
-            .signWith(key)
-            .compact()
+        val preMigrationToken =
+            Jwts
+                .builder()
+                .subject("42")
+                .issuedAt(now)
+                .expiration(Date(now.time + 60_000))
+                .signWith(key)
+                .compact()
 
         val result = service.parseResult(preMigrationToken)
 
@@ -95,13 +96,15 @@ class JwtServiceTest {
     fun `parseResult defaults to USER role when the role claim is not a recognized value`() {
         val key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(secret))
         val now = Date()
-        val tamperedToken = Jwts.builder()
-            .subject("42")
-            .claim("role", "SUPERUSER")
-            .issuedAt(now)
-            .expiration(Date(now.time + 60_000))
-            .signWith(key)
-            .compact()
+        val tamperedToken =
+            Jwts
+                .builder()
+                .subject("42")
+                .claim("role", "SUPERUSER")
+                .issuedAt(now)
+                .expiration(Date(now.time + 60_000))
+                .signWith(key)
+                .compact()
 
         val result = service.parseResult(tamperedToken)
 

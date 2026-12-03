@@ -48,7 +48,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 
 /** Real DB, only the Naver HTTP client mocked. No test-level transaction: writer boundaries must hold on their own. */
@@ -155,7 +154,14 @@ class NaverEventSyncServiceIntegrationTest {
 
         val sets = setsOf("score")
         assertEquals(2, sets.size)
-        assertEquals(listOf(1, 1), sets.groupingBy { it.setWinClubId }.eachCount().values.toList())
+        assertEquals(
+            listOf(1, 1),
+            sets
+                .groupingBy { it.setWinClubId }
+                .eachCount()
+                .values
+                .toList(),
+        )
         assertEquals(listOf("NAVER:g-$key-score:1", "NAVER:g-$key-score:2"), sets.sortedBy { it.setNumber }.map { it.setApiId })
     }
 
@@ -349,7 +355,10 @@ class NaverEventSyncServiceIntegrationTest {
     }
 
     private fun fixture(): NaverSchedule =
-        JsonMapper.builder().findAndAddModules().build()
+        JsonMapper
+            .builder()
+            .findAndAddModules()
+            .build()
             .readValue(javaClass.getResource("/naver/schedule-month.json")!!.readText(), NaverScheduleResponse::class.java)
             .content!!
 
@@ -379,7 +388,10 @@ class NaverEventSyncServiceIntegrationTest {
     )
 
     /** Serves each match only in its own KST month, like the real API. */
-    private fun stub(vararg matches: NaverMatch, now: Instant = this.now) {
+    private fun stub(
+        vararg matches: NaverMatch,
+        now: Instant = this.now,
+    ) {
         val months = matches.groupBy { YearMonth.from(Instant.ofEpochMilli(it.startDate).atZone(kst)) }
         val requested = YearMonth.from(now.atZone(kst)).let { listOf(it, it.plusMonths(1)) } + months.keys
         for (month in requested) {
@@ -390,10 +402,18 @@ class NaverEventSyncServiceIntegrationTest {
     private fun matchOf(name: String) = matchRepository.findByMatchApiId("NAVER:g-$key-$name")!!
 
     private fun setsOf(name: String) =
-        dsl.selectFrom(Tables.MATCH_SETS).where(Tables.MATCH_SETS.MATCH_ID.eq(matchOf(name).id)).fetch().toList()
+        dsl
+            .selectFrom(Tables.MATCH_SETS)
+            .where(Tables.MATCH_SETS.MATCH_ID.eq(matchOf(name).id))
+            .fetch()
+            .toList()
 
     private fun participantsOf(name: String) =
-        dsl.selectFrom(Tables.MATCH_PARTICIPANTS).where(Tables.MATCH_PARTICIPANTS.MATCH_ID.eq(matchOf(name).id)).fetch().toList()
+        dsl
+            .selectFrom(Tables.MATCH_PARTICIPANTS)
+            .where(Tables.MATCH_PARTICIPANTS.MATCH_ID.eq(matchOf(name).id))
+            .fetch()
+            .toList()
 
     private fun participantAbbreviations(name: String) =
         participantsOf(name).map { clubProfileRepository.findById(it.clubProfileId!!).orElseThrow().abbreviation }.toSet()

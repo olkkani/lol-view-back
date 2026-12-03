@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler
 import org.springframework.stereotype.Component
+import java.time.Duration
 
 @Component
 class OAuth2SuccessHandler(
@@ -39,7 +40,7 @@ class OAuth2SuccessHandler(
         val result =
             try {
                 resolveIdentityService.resolveIdentity(AuthProvider.GOOGLE, providerUserId, currentSessionUserId = null)
-            } catch (ex: IdentityAlreadyLinkedException) {
+            } catch (expected: IdentityAlreadyLinkedException) {
                 response.status = HttpServletResponse.SC_CONFLICT
                 return
             }
@@ -73,11 +74,11 @@ class OAuth2SuccessHandler(
 
         response.addHeader(
             "Set-Cookie",
-            CookieSupport.buildAccessTokenCookie(accessToken, accessExpirationMinutes * 60).toString(),
+            CookieSupport.buildAccessTokenCookie(accessToken, Duration.ofMinutes(accessExpirationMinutes).seconds).toString(),
         )
         response.addHeader(
             "Set-Cookie",
-            CookieSupport.buildRefreshTokenCookie(refreshToken, refreshExpirationDays * 86_400).toString(),
+            CookieSupport.buildRefreshTokenCookie(refreshToken, Duration.ofDays(refreshExpirationDays).seconds).toString(),
         )
         val redirectPath =
             PostLoginRedirectAuthorizationRequestResolver

@@ -19,25 +19,29 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
 class ExternalIdLookupServiceTest {
-
     private val leagueExternalIdRepository = mockk<LeagueExternalIdRepository>()
     private val tournamentExternalIdRepository = mockk<TournamentExternalIdRepository>()
     private val clubExternalIdRepository = mockk<ClubExternalIdRepository>()
 
-    private val service = ExternalIdLookupService(
-        leagueExternalIdRepository,
-        tournamentExternalIdRepository,
-        clubExternalIdRepository,
-    )
+    private val service =
+        ExternalIdLookupService(
+            leagueExternalIdRepository,
+            tournamentExternalIdRepository,
+            clubExternalIdRepository,
+        )
 
-    private fun league(id: Long = 1004L) = League(
-        id = id,
-        leagueName = "LCK",
-        logoUrl = "https://example.com/lck.png",
-        isActive = true,
-    )
+    private fun league(id: Long = 1004L) =
+        League(
+            id = id,
+            leagueName = "LCK",
+            logoUrl = "https://example.com/lck.png",
+            isActive = true,
+        )
 
-    private fun tournament(id: Long = 2001L, league: League = league()) = Tournament(
+    private fun tournament(
+        id: Long = 2001L,
+        league: League = league(),
+    ) = Tournament(
         id = id,
         tournamentName = "LCK 2026 Spring",
         startDate = LocalDate.of(2026, 1, 1),
@@ -45,10 +49,11 @@ class ExternalIdLookupServiceTest {
         league = league,
     )
 
-    private fun club(id: Long = 3001L) = Club(
-        id = id,
-        isActive = true,
-    )
+    private fun club(id: Long = 3001L) =
+        Club(
+            id = id,
+            isActive = true,
+        )
 
     // --- resolveLeague ---
 
@@ -129,10 +134,11 @@ class ExternalIdLookupServiceTest {
         val leagues = listOf(league(1001L), league(1002L))
         every {
             leagueExternalIdRepository.findByEntityIdInAndProvider(listOf(1001L, 1002L), Provider.LOLESPORTS)
-        } returns listOf(
-            LeagueExternalId(entityId = 1001L, provider = Provider.LOLESPORTS, externalId = "a"),
-            LeagueExternalId(entityId = 1002L, provider = Provider.LOLESPORTS, externalId = "b"),
-        )
+        } returns
+            listOf(
+                LeagueExternalId(entityId = 1001L, provider = Provider.LOLESPORTS, externalId = "a"),
+                LeagueExternalId(entityId = 1002L, provider = Provider.LOLESPORTS, externalId = "b"),
+            )
 
         val result = service.resolveAllLeagues(leagues, Provider.LOLESPORTS)
 
@@ -147,9 +153,10 @@ class ExternalIdLookupServiceTest {
         val leagues = listOf(league(1001L), league(1002L))
         every {
             leagueExternalIdRepository.findByEntityIdInAndProvider(listOf(1001L, 1002L), Provider.LOLESPORTS)
-        } returns listOf(
-            LeagueExternalId(entityId = 1001L, provider = Provider.LOLESPORTS, externalId = "a"),
-        )
+        } returns
+            listOf(
+                LeagueExternalId(entityId = 1001L, provider = Provider.LOLESPORTS, externalId = "a"),
+            )
 
         val result = service.resolveAllLeagues(leagues, Provider.LOLESPORTS)
 
@@ -170,10 +177,11 @@ class ExternalIdLookupServiceTest {
         val tournaments = listOf(tournament(2001L), tournament(2002L))
         every {
             tournamentExternalIdRepository.findByEntityIdInAndProvider(listOf(2001L, 2002L), Provider.PANDASCORE)
-        } returns listOf(
-            TournamentExternalId(entityId = 2001L, provider = Provider.PANDASCORE, externalId = "x"),
-            TournamentExternalId(entityId = 2002L, provider = Provider.PANDASCORE, externalId = "y"),
-        )
+        } returns
+            listOf(
+                TournamentExternalId(entityId = 2001L, provider = Provider.PANDASCORE, externalId = "x"),
+                TournamentExternalId(entityId = 2002L, provider = Provider.PANDASCORE, externalId = "y"),
+            )
 
         val result = service.resolveAllTournaments(tournaments, Provider.PANDASCORE)
 
@@ -188,9 +196,10 @@ class ExternalIdLookupServiceTest {
         val tournaments = listOf(tournament(2001L), tournament(2002L))
         every {
             tournamentExternalIdRepository.findByEntityIdInAndProvider(listOf(2001L, 2002L), Provider.PANDASCORE)
-        } returns listOf(
-            TournamentExternalId(entityId = 2001L, provider = Provider.PANDASCORE, externalId = "x"),
-        )
+        } returns
+            listOf(
+                TournamentExternalId(entityId = 2001L, provider = Provider.PANDASCORE, externalId = "x"),
+            )
 
         val result = service.resolveAllTournaments(tournaments, Provider.PANDASCORE)
 

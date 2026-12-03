@@ -32,7 +32,6 @@ import java.util.concurrent.TimeUnit
 // transaction.
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class RefreshTokenServiceIntegrationTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -58,14 +57,15 @@ class RefreshTokenServiceIntegrationTest {
         val startLatch = CountDownLatch(1)
         val results = mutableListOf<RotateResult>()
 
-        val tasks = List(2) {
-            executor.submit {
-                readyLatch.countDown()
-                startLatch.await()
-                val result = refreshTokenService.rotate(rawToken)
-                synchronized(results) { results.add(result) }
+        val tasks =
+            List(2) {
+                executor.submit {
+                    readyLatch.countDown()
+                    startLatch.await()
+                    val result = refreshTokenService.rotate(rawToken)
+                    synchronized(results) { results.add(result) }
+                }
             }
-        }
 
         readyLatch.await(5, TimeUnit.SECONDS)
         startLatch.countDown()

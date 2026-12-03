@@ -1,7 +1,7 @@
 package io.olkkani.lolviewback.adapter.inbound.scheduler
 
-import io.olkkani.lolviewback.adapter.outbound.persistence.RefreshTokenRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.olkkani.lolviewback.adapter.outbound.persistence.RefreshTokenRepository
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime

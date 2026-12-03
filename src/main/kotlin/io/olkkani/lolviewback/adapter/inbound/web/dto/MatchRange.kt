@@ -4,6 +4,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
+// exclusive end: tomorrow through 7 days ahead
+private const val UPCOMING_END_OFFSET_DAYS = 8L
 private val KST: ZoneId = ZoneId.of("Asia/Seoul")
 
 /**
@@ -11,7 +13,9 @@ private val KST: ZoneId = ZoneId.of("Asia/Seoul")
  * Distinct from a bare [IllegalArgumentException] so the controller's 400 handler
  * cannot swallow unrelated internal errors from the service/repository layers.
  */
-class InvalidMatchRangeException(message: String) : IllegalArgumentException(message)
+class InvalidMatchRangeException(
+    message: String,
+) : IllegalArgumentException(message)
 
 enum class MatchRange {
     YESTERDAY,
@@ -24,14 +28,13 @@ enum class MatchRange {
         return when (this) {
             YESTERDAY -> todayStart.minusDays(1) to todayStart
             TODAY -> todayStart to todayStart.plusDays(1)
-            UPCOMING -> todayStart.plusDays(1) to todayStart.plusDays(8)
+            UPCOMING -> todayStart.plusDays(1) to todayStart.plusDays(UPCOMING_END_OFFSET_DAYS)
         }
     }
 
     companion object {
-        fun from(value: String): MatchRange {
-            return entries.firstOrNull { it.name.lowercase() == value }
+        fun from(value: String): MatchRange =
+            entries.firstOrNull { it.name.lowercase() == value }
                 ?: throw InvalidMatchRangeException("Unknown range: $value")
-        }
     }
 }

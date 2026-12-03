@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class BracketRestControllerTest {
-
     @Test
     fun `returns raw bracket match rows for a tournament, edges intact for client-side tree assembly`() {
         val dao = mockk<BracketMatchDao>()

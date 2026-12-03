@@ -15,7 +15,6 @@ import java.time.LocalDate
 @Testcontainers
 @DataJpaTest
 class TournamentRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -28,20 +27,22 @@ class TournamentRepositoryTest {
     @Autowired
     lateinit var tournamentRepository: TournamentRepository
 
-    private fun league() = leagueRepository.save(
-        League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
-    )
+    private fun league() =
+        leagueRepository.save(
+            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+        )
 
     @Test
     fun `saves and finds a tournament by id`() {
-        val saved = tournamentRepository.save(
-            Tournament(
-                tournamentName = "LCK Summer 2026",
-                startDate = LocalDate.now(),
-                endDate = LocalDate.now().plusDays(30),
-                league = league(),
-            ),
-        )
+        val saved =
+            tournamentRepository.save(
+                Tournament(
+                    tournamentName = "LCK Summer 2026",
+                    startDate = LocalDate.now(),
+                    endDate = LocalDate.now().plusDays(30),
+                    league = league(),
+                ),
+            )
 
         val found = tournamentRepository.findAllById(listOf(saved.id))
 

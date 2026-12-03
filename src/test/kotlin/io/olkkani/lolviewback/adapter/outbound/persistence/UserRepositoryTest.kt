@@ -16,7 +16,6 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers
 @DataJpaTest
 class UserRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -59,9 +58,10 @@ class UserRepositoryTest {
         entityManager.flush()
         entityManager.clear()
 
-        val query: Query = entityManager.createNativeQuery(
-            "SELECT role FROM users WHERE id = :id",
-        )
+        val query: Query =
+            entityManager.createNativeQuery(
+                "SELECT role FROM users WHERE id = :id",
+            )
         query.setParameter("id", saved.id)
 
         assertEquals("ADMIN", query.singleResult)

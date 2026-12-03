@@ -7,7 +7,6 @@ import io.olkkani.lolviewback.application.service.TournamentSyncService
 import org.junit.jupiter.api.Test
 
 class TournamentSyncSchedulerTest {
-
     @Test
     fun `invokes the sync service and does not propagate an exception`() {
         val service = mockk<TournamentSyncService>()

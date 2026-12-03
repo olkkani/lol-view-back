@@ -10,7 +10,6 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2Error
 
 class OAuth2FailureHandlerTest {
-
     private val handler = OAuth2FailureHandler(frontendUrl = "https://frontend.example")
 
     @Test

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 
 class RefreshTokenCleanupSchedulerTest {
-
     private val repository = mockk<RefreshTokenRepository>()
     private val scheduler = RefreshTokenCleanupScheduler(repository)
 

@@ -32,41 +32,41 @@ class BracketMatchDao(
         if (matchesToSave.isEmpty()) return emptyList()
 
         matchesToSave.forEach { match ->
-            dsl.insertInto(
-                bracketMatches,
-                bracketMatches.ID,
-                bracketMatches.TOURNAMENT_ID,
-                bracketMatches.MATCH_ID,
-                bracketMatches.NAME,
-                bracketMatches.STATUS,
-                bracketMatches.SLUG,
-                bracketMatches.WINNER_ID,
-                bracketMatches.WINNER_TYPE,
-                bracketMatches.BEGIN_AT,
-                bracketMatches.END_AT,
-                bracketMatches.SCHEDULED_AT,
-                bracketMatches.PREVIOUS_MATCHES,
-                bracketMatches.OPPONENTS,
-                bracketMatches.RESULTS,
-                bracketMatches.STAGE_ID,
-            ).values(
-                TSID.Factory.getTsid().toLong(),
-                tournamentId,
-                match.id,
-                match.name,
-                match.status,
-                match.slug,
-                match.winnerId,
-                match.winnerType,
-                match.beginAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
-                match.endAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
-                match.scheduledAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
-                JSONB.valueOf(match.previousMatches.toString()),
-                JSONB.valueOf(match.opponents.toString()),
-                JSONB.valueOf(match.results.toString()),
-                stageId,
-            )
-                .onConflict(bracketMatches.TOURNAMENT_ID, bracketMatches.MATCH_ID)
+            dsl
+                .insertInto(
+                    bracketMatches,
+                    bracketMatches.ID,
+                    bracketMatches.TOURNAMENT_ID,
+                    bracketMatches.MATCH_ID,
+                    bracketMatches.NAME,
+                    bracketMatches.STATUS,
+                    bracketMatches.SLUG,
+                    bracketMatches.WINNER_ID,
+                    bracketMatches.WINNER_TYPE,
+                    bracketMatches.BEGIN_AT,
+                    bracketMatches.END_AT,
+                    bracketMatches.SCHEDULED_AT,
+                    bracketMatches.PREVIOUS_MATCHES,
+                    bracketMatches.OPPONENTS,
+                    bracketMatches.RESULTS,
+                    bracketMatches.STAGE_ID,
+                ).values(
+                    TSID.Factory.getTsid().toLong(),
+                    tournamentId,
+                    match.id,
+                    match.name,
+                    match.status,
+                    match.slug,
+                    match.winnerId,
+                    match.winnerType,
+                    match.beginAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
+                    match.endAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
+                    match.scheduledAt?.let { OffsetDateTime.parse(it).toLocalDateTime() },
+                    JSONB.valueOf(match.previousMatches.toString()),
+                    JSONB.valueOf(match.opponents.toString()),
+                    JSONB.valueOf(match.results.toString()),
+                    stageId,
+                ).onConflict(bracketMatches.TOURNAMENT_ID, bracketMatches.MATCH_ID)
                 .doUpdate()
                 .set(bracketMatches.NAME, match.name)
                 .set(bracketMatches.STATUS, match.status)
@@ -86,14 +86,16 @@ class BracketMatchDao(
         }
 
         val matchIds = matchesToSave.map { it.id }
-        return dsl.selectFrom(bracketMatches)
+        return dsl
+            .selectFrom(bracketMatches)
             .where(bracketMatches.TOURNAMENT_ID.eq(tournamentId))
             .and(bracketMatches.MATCH_ID.`in`(matchIds))
             .fetch { record -> recordToBracketMatch(record) }
     }
 
     fun findByTournamentId(tournamentId: String): List<BracketMatch> =
-        dsl.selectFrom(bracketMatches)
+        dsl
+            .selectFrom(bracketMatches)
             .where(bracketMatches.TOURNAMENT_ID.eq(tournamentId))
             .fetch { record -> recordToBracketMatch(record) }
 

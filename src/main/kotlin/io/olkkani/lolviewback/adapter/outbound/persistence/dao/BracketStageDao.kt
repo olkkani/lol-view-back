@@ -29,30 +29,31 @@ class BracketStageDao(
                 "(expected one of: ${VALID_FORMATS.joinToString(", ")})"
         }
 
-        dsl.insertInto(
-            bracketStages,
-            bracketStages.ID,
-            bracketStages.TOURNAMENT_ID,
-            bracketStages.NAME,
-            bracketStages.FORMAT,
-            bracketStages.ORDINAL,
-            bracketStages.CONFIG,
-        ).values(
-            TSID.Factory.getTsid().toLong(),
-            stage.tournamentId,
-            stage.name,
-            stage.format,
-            stage.ordinal,
-            stage.config?.let { JSONB.valueOf(it) },
-        )
-            .onConflict(bracketStages.TOURNAMENT_ID, bracketStages.ORDINAL)
+        dsl
+            .insertInto(
+                bracketStages,
+                bracketStages.ID,
+                bracketStages.TOURNAMENT_ID,
+                bracketStages.NAME,
+                bracketStages.FORMAT,
+                bracketStages.ORDINAL,
+                bracketStages.CONFIG,
+            ).values(
+                TSID.Factory.getTsid().toLong(),
+                stage.tournamentId,
+                stage.name,
+                stage.format,
+                stage.ordinal,
+                stage.config?.let { JSONB.valueOf(it) },
+            ).onConflict(bracketStages.TOURNAMENT_ID, bracketStages.ORDINAL)
             .doUpdate()
             .set(bracketStages.NAME, stage.name)
             .set(bracketStages.FORMAT, stage.format)
             .set(bracketStages.CONFIG, stage.config?.let { JSONB.valueOf(it) })
             .execute()
 
-        return dsl.selectFrom(bracketStages)
+        return dsl
+            .selectFrom(bracketStages)
             .where(bracketStages.TOURNAMENT_ID.eq(stage.tournamentId))
             .and(bracketStages.ORDINAL.eq(stage.ordinal))
             .fetchOne { record -> recordToBracketStage(record) }
@@ -60,7 +61,8 @@ class BracketStageDao(
     }
 
     fun findByTournamentId(tournamentId: String): List<BracketStage> =
-        dsl.selectFrom(bracketStages)
+        dsl
+            .selectFrom(bracketStages)
             .where(bracketStages.TOURNAMENT_ID.eq(tournamentId))
             .orderBy(bracketStages.ORDINAL)
             .fetch { record -> recordToBracketStage(record) }

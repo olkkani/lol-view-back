@@ -18,7 +18,6 @@ class NaverEventSyncScheduler(
     private val matchPollingDao: MatchPollingDao,
     private val nowProvider: () -> Instant = Instant::now,
 ) {
-
     private val log = KotlinLogging.logger {}
 
     // Keeps the two syncs from overlapping. Held around runBlocking: unlock must happen on the locking thread.

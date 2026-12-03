@@ -7,7 +7,6 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 import org.jooq.DSLContext
 import org.jooq.generated.Tables
 import org.springframework.stereotype.Repository
@@ -34,16 +33,17 @@ class MatchPollingDao(
 
         val tournamentById = matchesToSave.associate { it.matchApiId to it.tournament }
 
-        val insert = dsl.insertInto(
-            matches,
-            matches.ID,
-            matches.START_TIME,
-            matches.MATCH_TYPE,
-            matches.MATCH_STATE,
-            matches.MATCH_LABEL,
-            matches.MATCH_API_ID,
-            matches.TOURNAMENT_ID,
-        )
+        val insert =
+            dsl.insertInto(
+                matches,
+                matches.ID,
+                matches.START_TIME,
+                matches.MATCH_TYPE,
+                matches.MATCH_STATE,
+                matches.MATCH_LABEL,
+                matches.MATCH_API_ID,
+                matches.TOURNAMENT_ID,
+            )
         matchesToSave.forEach { match ->
             insert.values(
                 match.id,
@@ -61,7 +61,8 @@ class MatchPollingDao(
             .execute()
 
         val apiIds = matchesToSave.map { it.matchApiId }
-        return dsl.selectFrom(matches)
+        return dsl
+            .selectFrom(matches)
             .where(matches.MATCH_API_ID.`in`(apiIds))
             .fetch { record ->
                 Match(
@@ -85,13 +86,14 @@ class MatchPollingDao(
     fun upsertParticipants(participants: List<MatchParticipant>) {
         if (participants.isEmpty()) return
 
-        val insert = dsl.insertInto(
-            matchParticipants,
-            matchParticipants.ID,
-            matchParticipants.MATCH_ID,
-            matchParticipants.CLUB_ID,
-            matchParticipants.CLUB_PROFILE_ID,
-        )
+        val insert =
+            dsl.insertInto(
+                matchParticipants,
+                matchParticipants.ID,
+                matchParticipants.MATCH_ID,
+                matchParticipants.CLUB_ID,
+                matchParticipants.CLUB_PROFILE_ID,
+            )
         participants.forEach { participant ->
             insert.values(participant.id, participant.match.id, participant.club?.id, participant.clubProfile.id)
         }
@@ -109,20 +111,25 @@ class MatchPollingDao(
      * has been confirmed so far (count == 2), and is a no-op for a match with no TBD row at all
      * or one already cleaned up on a prior poll — safe to call unconditionally on every poll.
      */
-    fun deleteStaleTbdParticipants(matchIds: List<Long>, tbdClubProfileId: Long) {
+    fun deleteStaleTbdParticipants(
+        matchIds: List<Long>,
+        tbdClubProfileId: Long,
+    ) {
         if (matchIds.isEmpty()) return
 
         val mp2 = matchParticipants.`as`("mp2")
-        dsl.deleteFrom(matchParticipants)
+        dsl
+            .deleteFrom(matchParticipants)
             .where(matchParticipants.MATCH_ID.`in`(matchIds))
             .and(matchParticipants.CLUB_PROFILE_ID.eq(tbdClubProfileId))
             .and(
-                dsl.selectCount().from(mp2)
+                dsl
+                    .selectCount()
+                    .from(mp2)
                     .where(mp2.MATCH_ID.eq(matchParticipants.MATCH_ID))
                     .asField<Int>()
                     .gt(2),
-            )
-            .execute()
+            ).execute()
     }
 
     /**
@@ -130,10 +137,13 @@ class MatchPollingDao(
      * match_state may have moved on at the API since they were last saved. REGULAR leagues only.
      */
     fun findMatchesToPoll(now: ZonedDateTime): List<MatchPollTarget> =
-        dsl.select(matches.MATCH_API_ID, matches.MATCH_STATE, leagues)
+        dsl
+            .select(matches.MATCH_API_ID, matches.MATCH_STATE, leagues)
             .from(matches)
-            .join(tournaments).on(matches.TOURNAMENT_ID.eq(tournaments.ID))
-            .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
+            .join(tournaments)
+            .on(matches.TOURNAMENT_ID.eq(tournaments.ID))
+            .join(leagues)
+            .on(tournaments.LEAGUE_ID.eq(leagues.ID))
             .where(matches.START_TIME.le(now.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime()))
             .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
             .and(leagues.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
@@ -142,37 +152,53 @@ class MatchPollingDao(
                 MatchPollTarget(
                     matchApiId = record.value1()!!,
                     matchState = MatchState.valueOf(record.value2()!!),
-                    league = League(
-                        id = league.id,
-                        leagueName = league.leagueName,
-                        logoUrl = league.logoUrl,
-                        isActive = league.isActive,
-                        logoBackdrop = league.logoBackdrop?.let { LogoBackdrop.valueOf(it) },
-                        leagueKind = LeagueKind.valueOf(league.leagueKind),
-                    ),
+                    league =
+                        League(
+                            id = league.id,
+                            leagueName = league.leagueName,
+                            logoUrl = league.logoUrl,
+                            isActive = league.isActive,
+                            logoBackdrop = league.logoBackdrop?.let { LogoBackdrop.valueOf(it) },
+                            leagueKind = LeagueKind.valueOf(league.leagueKind),
+                        ),
                 )
             }
 
     /** Sets start_time (stored as UTC) and, when [state] is not null, match_state. */
-    fun updateSchedule(matchApiId: String, startTime: ZonedDateTime, state: MatchState?) {
-        var update = dsl.update(matches)
-            .set(matches.START_TIME, startTime.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime())
+    fun updateSchedule(
+        matchApiId: String,
+        startTime: ZonedDateTime,
+        state: MatchState?,
+    ) {
+        var update =
+            dsl
+                .update(matches)
+                .set(matches.START_TIME, startTime.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime())
         if (state != null) update = update.set(matches.MATCH_STATE, state.name)
         update.where(matches.MATCH_API_ID.eq(matchApiId)).execute()
     }
 
     /** Deletes the match's participants, then inserts [participants] (same-profile rows collapse to one). */
-    fun replaceParticipants(matchId: Long, participants: List<MatchParticipant>) {
+    fun replaceParticipants(
+        matchId: Long,
+        participants: List<MatchParticipant>,
+    ) {
         dsl.deleteFrom(matchParticipants).where(matchParticipants.MATCH_ID.eq(matchId)).execute()
         upsertParticipants(participants)
     }
 
     /** Start times of EVENT-league matches not yet COMPLETED, with from <= start_time <= to. */
-    fun findUnfinishedEventStartTimes(from: ZonedDateTime, to: ZonedDateTime): List<ZonedDateTime> =
-        dsl.select(matches.START_TIME)
+    fun findUnfinishedEventStartTimes(
+        from: ZonedDateTime,
+        to: ZonedDateTime,
+    ): List<ZonedDateTime> =
+        dsl
+            .select(matches.START_TIME)
             .from(matches)
-            .join(tournaments).on(matches.TOURNAMENT_ID.eq(tournaments.ID))
-            .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
+            .join(tournaments)
+            .on(matches.TOURNAMENT_ID.eq(tournaments.ID))
+            .join(leagues)
+            .on(tournaments.LEAGUE_ID.eq(leagues.ID))
             .where(leagues.LEAGUE_KIND.eq(LeagueKind.EVENT.name))
             .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
             .and(
@@ -180,14 +206,14 @@ class MatchPollingDao(
                     from.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
                     to.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
                 ),
-            )
-            .fetch { it.value1()!!.atZone(ZoneId.of("UTC")) }
+            ).fetch { it.value1()!!.atZone(ZoneId.of("UTC")) }
 
     fun updateMatchStates(stateByMatchApiId: Map<String, MatchState>) {
         stateByMatchApiId.entries
             .groupBy({ it.value }, { it.key })
             .forEach { (state, matchApiIds) ->
-                dsl.update(matches)
+                dsl
+                    .update(matches)
                     .set(matches.MATCH_STATE, state.name)
                     .where(matches.MATCH_API_ID.`in`(matchApiIds))
                     .execute()

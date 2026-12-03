@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubKind
@@ -11,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -20,7 +20,6 @@ import java.time.LocalDate
 @TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 class ClubProfileJooqRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection

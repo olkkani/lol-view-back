@@ -11,12 +11,13 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 interface RefreshTokenRepository : JpaRepository<RefreshToken, Long> {
-
     fun findByTokenHash(tokenHash: String): RefreshToken?
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from RefreshToken r where r.tokenHash = :tokenHash")
-    fun findByTokenHashForUpdate(@Param("tokenHash") tokenHash: String): RefreshToken?
+    fun findByTokenHashForUpdate(
+        @Param("tokenHash") tokenHash: String,
+    ): RefreshToken?
 
     @Modifying
     @Transactional
@@ -24,10 +25,15 @@ interface RefreshTokenRepository : JpaRepository<RefreshToken, Long> {
         "update RefreshToken r set r.revokedAt = :revokedAt " +
             "where r.userId = :userId and r.revokedAt is null",
     )
-    fun revokeAllForUser(@Param("userId") userId: Long, @Param("revokedAt") revokedAt: LocalDateTime): Int
+    fun revokeAllForUser(
+        @Param("userId") userId: Long,
+        @Param("revokedAt") revokedAt: LocalDateTime,
+    ): Int
 
     @Modifying
     @Transactional
     @Query("delete from RefreshToken r where r.expiresAt < :cutoff")
-    fun deleteAllExpiredBefore(@Param("cutoff") cutoff: LocalDateTime): Int
+    fun deleteAllExpiredBefore(
+        @Param("cutoff") cutoff: LocalDateTime,
+    ): Int
 }

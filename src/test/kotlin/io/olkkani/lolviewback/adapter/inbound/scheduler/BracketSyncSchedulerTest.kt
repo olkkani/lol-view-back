@@ -7,7 +7,6 @@ import io.olkkani.lolviewback.application.service.BracketSyncService
 import org.junit.jupiter.api.Test
 
 class BracketSyncSchedulerTest {
-
     @Test
     fun `invokes the sync service and does not propagate an exception`() {
         val service = mockk<BracketSyncService>()

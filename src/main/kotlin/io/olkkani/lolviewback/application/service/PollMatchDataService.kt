@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchApiState
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchScheduleEvent
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.toEntity
@@ -17,7 +18,6 @@ import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import java.time.ZonedDateTime
 
@@ -43,12 +43,13 @@ class PollMatchDataService(
 
         for (leagueTargets in targets.groupBy { it.league.id }.values) {
             val league = leagueTargets.first().league
-            val lolesportsLeagueId = try {
-                externalIdLookupService.resolveLeague(league, Provider.LOLESPORTS)
-            } catch (e: MissingExternalIdException) {
-                log.warn { "Skipping match state sync for league ${league.id} — ${e.message}" }
-                continue
-            }
+            val lolesportsLeagueId =
+                try {
+                    externalIdLookupService.resolveLeague(league, Provider.LOLESPORTS)
+                } catch (e: MissingExternalIdException) {
+                    log.warn { "Skipping match state sync for league ${league.id} — ${e.message}" }
+                    continue
+                }
 
             val savedStateByApiId = leagueTargets.associate { it.matchApiId to it.matchState }
             val changedStates =
@@ -66,12 +67,13 @@ class PollMatchDataService(
     }
 
     private suspend fun syncTournament(inProgressTournament: Tournament) {
-        val lolesportsLeagueId = try {
-            externalIdLookupService.resolveLeague(inProgressTournament.league, Provider.LOLESPORTS)
-        } catch (e: MissingExternalIdException) {
-            log.warn { "Skipping tournament ${inProgressTournament.id} — ${e.message}" }
-            return
-        }
+        val lolesportsLeagueId =
+            try {
+                externalIdLookupService.resolveLeague(inProgressTournament.league, Provider.LOLESPORTS)
+            } catch (e: MissingExternalIdException) {
+                log.warn { "Skipping tournament ${inProgressTournament.id} — ${e.message}" }
+                return
+            }
 
         val unstartedMatches =
             apiClientPort
@@ -120,9 +122,10 @@ class PollMatchDataService(
         // best-effort cleanup step. Skipping cleanup on a missing/unreachable TBD row is
         // the safer failure mode: it degrades to "a stale TBD row waits for the next
         // poll where cleanup succeeds" instead of breaking sync outright.
-        val tbdProfile = withContext(Dispatchers.IO) {
-            clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
-        }
+        val tbdProfile =
+            withContext(Dispatchers.IO) {
+                clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
+            }
         if (tbdProfile == null) {
             log.warn { "Canonical TBD club_profiles row is missing — skipping stale TBD participant cleanup for this batch" }
         } else {
@@ -150,21 +153,23 @@ class PollMatchDataService(
             }.associateBy { it.abbreviation }
 
         val missingTeams = teamsByAbbreviation.filterKeys { it != TBD_ABBREVIATION && it !in existingProfiles }.values
-        val newProfiles = if (missingTeams.isEmpty()) {
-            emptyMap()
-        } else {
-            // TODO: New Club Alert
-            withContext(Dispatchers.IO) {
-                clubProfileRepository.saveAll(missingTeams.map { it.toProfileEntity() })
-            }.associateBy { it.abbreviation }
-        }
+        val newProfiles =
+            if (missingTeams.isEmpty()) {
+                emptyMap()
+            } else {
+                // TODO: New Club Alert
+                withContext(Dispatchers.IO) {
+                    clubProfileRepository.saveAll(missingTeams.map { it.toProfileEntity() })
+                }.associateBy { it.abbreviation }
+            }
 
         val resolved = existingProfiles + newProfiles
         if (TBD_ABBREVIATION !in teamsByAbbreviation) return resolved
 
-        val tbdProfile = withContext(Dispatchers.IO) {
-            clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
-        } ?: error("Canonical TBD club_profiles row is missing — migration V1.8 must have run")
+        val tbdProfile =
+            withContext(Dispatchers.IO) {
+                clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
+            } ?: error("Canonical TBD club_profiles row is missing — migration V1.8 must have run")
 
         return resolved + (TBD_ABBREVIATION to tbdProfile)
     }

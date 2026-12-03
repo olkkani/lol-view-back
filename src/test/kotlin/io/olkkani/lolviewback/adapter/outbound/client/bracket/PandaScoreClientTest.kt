@@ -1,7 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.client.bracket
 
 import io.olkkani.lolviewback.adapter.config.PandaScoreProperties
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -52,7 +51,8 @@ class PandaScoreClientTest {
             """.trimIndent()
 
         server =
-            HttpServer.create()
+            HttpServer
+                .create()
                 .host("localhost")
                 .route { routes ->
                     routes.get("/tournaments/21722/brackets") { _, response ->
@@ -60,8 +60,7 @@ class PandaScoreClientTest {
                             .header("Content-Type", "application/json")
                             .sendString(Mono.just(body))
                     }
-                }
-                .bindNow()
+                }.bindNow()
 
         val client = client()
 
@@ -80,7 +79,8 @@ class PandaScoreClientTest {
         var capturedUri: String? = null
 
         server =
-            HttpServer.create()
+            HttpServer
+                .create()
                 .host("localhost")
                 .route { routes ->
                     routes.get("/tournaments/21722/brackets") { request, response ->
@@ -90,8 +90,7 @@ class PandaScoreClientTest {
                             .header("Content-Type", "application/json")
                             .sendString(Mono.just("[]"))
                     }
-                }
-                .bindNow()
+                }.bindNow()
 
         val client = client(token = "secret-token-value")
 
@@ -103,11 +102,14 @@ class PandaScoreClientTest {
 
     @Test
     fun `retries when the server resets the connection before responding`() {
-        val attempts = java.util.concurrent.atomic.AtomicInteger(0)
+        val attempts =
+            java.util.concurrent.atomic
+                .AtomicInteger(0)
         val body = "[]"
 
         server =
-            HttpServer.create()
+            HttpServer
+                .create()
                 .host("localhost")
                 .route { routes ->
                     routes.get("/tournaments/21722/brackets") { _, response ->
@@ -124,8 +126,7 @@ class PandaScoreClientTest {
                                 .sendString(Mono.just(body))
                         }
                     }
-                }
-                .bindNow()
+                }.bindNow()
 
         val client = client()
 

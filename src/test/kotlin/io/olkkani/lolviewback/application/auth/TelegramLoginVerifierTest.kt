@@ -3,10 +3,10 @@ package io.olkkani.lolviewback.application.auth
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.security.MessageDigest
 import java.time.Instant
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import java.security.MessageDigest
 
 class TelegramLoginVerifierTest {
     private val botToken = "123456:test-bot-token"

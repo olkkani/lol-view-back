@@ -45,7 +45,10 @@ class RefreshTokenService(
             return RotateResult.Rotated(existing.userId, newRawToken)
         }
 
-        val secondsSinceRevoke = java.time.Duration.between(existing.revokedAt, LocalDateTime.now()).seconds
+        val secondsSinceRevoke =
+            java.time.Duration
+                .between(existing.revokedAt, LocalDateTime.now())
+                .seconds
         if (secondsSinceRevoke <= gracePeriodSeconds) {
             val newRawToken = issue(existing.userId)
             return RotateResult.GracePeriodReuse(existing.userId, newRawToken)

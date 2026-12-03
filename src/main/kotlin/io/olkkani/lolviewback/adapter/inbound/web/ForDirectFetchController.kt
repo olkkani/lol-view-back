@@ -16,7 +16,6 @@ class ForDirectFetchController(
     private val tournamentSyncService: TournamentSyncService,
     private val pollMatchDataService: PollMatchDataService,
 ) {
-
     private val log = KotlinLogging.logger {}
 
     @GetMapping("/tournaments")

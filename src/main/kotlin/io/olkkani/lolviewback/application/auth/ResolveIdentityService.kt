@@ -42,12 +42,16 @@ class ResolveIdentityService(
         return ResolveResult.LoggedIn(currentSessionUserId)
     }
 
-    private fun saveIdentityOrThrow(userId: Long, provider: AuthProvider, providerUserId: String) {
+    private fun saveIdentityOrThrow(
+        userId: Long,
+        provider: AuthProvider,
+        providerUserId: String,
+    ) {
         try {
             userIdentityRepository.saveAndFlush(
                 UserIdentity(userId = userId, provider = provider.name, providerUserId = providerUserId),
             )
-        } catch (ex: DataIntegrityViolationException) {
+        } catch (expected: DataIntegrityViolationException) {
             throw IdentityAlreadyLinkedException()
         }
     }

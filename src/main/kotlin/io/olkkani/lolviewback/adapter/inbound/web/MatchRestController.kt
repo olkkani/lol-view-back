@@ -5,7 +5,6 @@ import io.olkkani.lolviewback.adapter.inbound.web.dto.MatchRange
 import io.olkkani.lolviewback.adapter.inbound.web.dto.MatchResponse
 import io.olkkani.lolviewback.application.service.MatchQueryService
 import io.olkkani.lolviewback.application.service.PollMatchDataService
-import io.olkkani.lolviewback.application.service.PollMatchSetService
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping

@@ -7,20 +7,21 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
 class TournamentMapperTest {
-
     @Test
     fun `toEntity maps api response fields onto Tournament entity`() {
-        val league = League(
-            leagueName = "LCK",
-            logoUrl = "https://example.com/lck.png",
-            isActive = true,
-        )
-        val response = TournamentApiResponse(
-            apiId = "tournament-api-1",
-            name = "lck_2025_summer",
-            startDate = LocalDate.of(2025, 6, 1),
-            endDate = LocalDate.of(2025, 8, 30),
-        )
+        val league =
+            League(
+                leagueName = "LCK",
+                logoUrl = "https://example.com/lck.png",
+                isActive = true,
+            )
+        val response =
+            TournamentApiResponse(
+                apiId = "tournament-api-1",
+                name = "lck_2025_summer",
+                startDate = LocalDate.of(2025, 6, 1),
+                endDate = LocalDate.of(2025, 8, 30),
+            )
 
         val entity = response.toEntity(league)
 

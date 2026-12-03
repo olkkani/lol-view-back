@@ -4,8 +4,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
-
-interface ClubProfileRepository : JpaRepository<ClubProfile, Long>{
+interface ClubProfileRepository : JpaRepository<ClubProfile, Long> {
     fun findByAbbreviation(abbreviation: String): ClubProfile?
 
     fun findFirstByClubIdOrderByEffectiveFromDesc(clubId: Long): ClubProfile?

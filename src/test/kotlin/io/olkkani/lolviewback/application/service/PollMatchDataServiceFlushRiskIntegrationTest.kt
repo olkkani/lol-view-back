@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.application.service
 
-import org.springframework.test.context.TestPropertySource
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchScheduleEvent
@@ -35,6 +34,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
@@ -142,7 +142,6 @@ import java.time.ZonedDateTime
 @SpringBootTest
 @Import(PollMatchDataServiceFlushRiskIntegrationTest.MockApiClientConfig::class)
 class PollMatchDataServiceFlushRiskIntegrationTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -184,14 +183,15 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
     lateinit var entityManagerFactory: EntityManagerFactory
 
     @Test
-    fun `syncUpcomingMatches under a simulated open-in-view request thread creates a new club profile and its participant, with no service-side flush`() {
-        val league = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-            ),
-        )
+    fun `syncUpcomingMatches with simulated open-in-view creates a club profile and participant without service flush`() {
+        val league =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                ),
+            )
         leagueExternalIdRepository.save(
             LeagueExternalId(entityId = league.id, provider = Provider.LOLESPORTS, externalId = "flush-risk-league"),
         )
@@ -207,18 +207,21 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
         // Spring Data JPA transaction, which commits (and thus flushes) before this line
         // returns, exactly like every other individual JpaRepository call in production.
 
-        val event = MatchScheduleEvent(
-            startTime = ZonedDateTime.now(),
-            state = "unstarted",
-            blockName = "Week 1",
-            match = MatchScheduleEventMatch(
-                id = "flush-risk-match",
-                teams = listOf(
-                    MatchScheduleEventTeam(name = "Brand New Team", code = "BNT", image = "https://example.com/bnt.png"),
-                ),
-                strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
-            ),
-        )
+        val event =
+            MatchScheduleEvent(
+                startTime = ZonedDateTime.now(),
+                state = "unstarted",
+                blockName = "Week 1",
+                match =
+                    MatchScheduleEventMatch(
+                        id = "flush-risk-match",
+                        teams =
+                            listOf(
+                                MatchScheduleEventTeam(name = "Brand New Team", code = "BNT", image = "https://example.com/bnt.png"),
+                            ),
+                        strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
+                    ),
+            )
         // The persistence-local profile loads db/test-fixtures (_V9.3__fixture-matches.sql),
         // which can seed its own in-progress tournaments/leagues. Stub every league id
         // with an empty result by default so findInProgressTournaments() picking up a
@@ -271,9 +274,10 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
 
     @Test
     fun `club-less team polled twice creates no new profile`() {
-        val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
-        )
+        val league =
+            leagueRepository.save(
+                League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+            )
         leagueExternalIdRepository.save(
             LeagueExternalId(entityId = league.id, provider = Provider.LOLESPORTS, externalId = "clubless-league"),
         )
@@ -285,16 +289,18 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
                 league = league,
             ),
         )
-        val event = MatchScheduleEvent(
-            startTime = ZonedDateTime.now(),
-            state = "unstarted",
-            blockName = "Week 1",
-            match = MatchScheduleEventMatch(
-                id = "clubless-match",
-                teams = listOf(MatchScheduleEventTeam(name = "No Club", code = "NCLB", image = "https://example.com/nclb.png")),
-                strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
-            ),
-        )
+        val event =
+            MatchScheduleEvent(
+                startTime = ZonedDateTime.now(),
+                state = "unstarted",
+                blockName = "Week 1",
+                match =
+                    MatchScheduleEventMatch(
+                        id = "clubless-match",
+                        teams = listOf(MatchScheduleEventTeam(name = "No Club", code = "NCLB", image = "https://example.com/nclb.png")),
+                        strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
+                    ),
+            )
         coEvery { apiClientPort.fetchMatches(any()) } returns emptyList()
         coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "clubless-league")) } returns listOf(event)
 
@@ -322,13 +328,14 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
      */
     @Test
     fun `second poll that resolves the last TBD slot leaves exactly the 2 real participants and removes the stale TBD row`() {
-        val league = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-            ),
-        )
+        val league =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                ),
+            )
         leagueExternalIdRepository.save(
             LeagueExternalId(entityId = league.id, provider = Provider.LOLESPORTS, externalId = "e2e-tbd-league"),
         )
@@ -345,23 +352,26 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
         val tbdTeam = MatchScheduleEventTeam(name = "TBD", code = "TBD", image = "https://example.com/tbd.png")
         val genTeam = MatchScheduleEventTeam(name = "GEN", code = "GEN", image = "https://example.com/gen.png")
 
-        fun eventWith(teams: List<MatchScheduleEventTeam>) = MatchScheduleEvent(
-            startTime = ZonedDateTime.now(),
-            state = "unstarted",
-            blockName = "Week 1",
-            match = MatchScheduleEventMatch(
-                id = "e2e-tbd-match",
-                teams = teams,
-                strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
-            ),
-        )
+        fun eventWith(teams: List<MatchScheduleEventTeam>) =
+            MatchScheduleEvent(
+                startTime = ZonedDateTime.now(),
+                state = "unstarted",
+                blockName = "Week 1",
+                match =
+                    MatchScheduleEventMatch(
+                        id = "e2e-tbd-match",
+                        teams = teams,
+                        strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
+                    ),
+            )
 
         // Same seed-fixture isolation as the sibling test above: stub every league id with
         // an empty result by default, then override this test's own league id per call.
         coEvery { apiClientPort.fetchMatches(any()) } returns emptyList()
 
         // Poll 1: [T1, TBD] — TBD resolves to the pre-seeded canonical profile.
-        coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "e2e-tbd-league")) } returns listOf(eventWith(listOf(t1Team, tbdTeam)))
+        coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "e2e-tbd-league")) } returns
+            listOf(eventWith(listOf(t1Team, tbdTeam)))
         runBlocking { pollMatchDataService.syncUpcomingMatches() }
 
         val savedMatch = matchRepository.findByMatchApiId("e2e-tbd-match")
@@ -374,7 +384,8 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
         // Poll 2: [T1, GEN] — TBD's slot is now resolved to a real team. This batch itself
         // has NO TBD-coded team, so cleanup for this match's now-stale TBD row must not
         // depend on this poll's own batch containing TBD (Fix 3).
-        coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "e2e-tbd-league")) } returns listOf(eventWith(listOf(t1Team, genTeam)))
+        coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "e2e-tbd-league")) } returns
+            listOf(eventWith(listOf(t1Team, genTeam)))
         runBlocking { pollMatchDataService.syncUpcomingMatches() }
 
         val afterSecondPoll = matchParticipantRepository.findByMatchIdIn(listOf(savedMatch.id))

@@ -1,8 +1,8 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
+import io.hypersistence.tsid.TSID
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchParticipantClubProjection
 import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetProjection
-import io.hypersistence.tsid.TSID
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.generated.Tables
@@ -10,7 +10,6 @@ import org.jooq.impl.DSL
 import org.jooq.impl.DSL.count
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
-import kotlin.jvm.java
 
 @Repository
 class MatchSetDao(
@@ -27,7 +26,8 @@ class MatchSetDao(
         return dsl
             .select(participants.MATCH_ID, participants.CLUB_ID, clubProfiles.ABBREVIATION)
             .from(participants)
-            .join(clubProfiles).on(clubProfiles.ID.eq(participants.CLUB_PROFILE_ID))
+            .join(clubProfiles)
+            .on(clubProfiles.ID.eq(participants.CLUB_PROFILE_ID))
             .where(participants.MATCH_ID.`in`(matchIds))
             .and(participants.CLUB_ID.isNotNull)
             .fetch { record ->
@@ -40,11 +40,22 @@ class MatchSetDao(
     }
 
     /** Deletes the match's sets, then inserts [sets] (`setApiId to winClubId`) numbered from 1. */
-    fun replaceSets(matchId: Long, sets: List<Pair<String, Long>>) {
+    fun replaceSets(
+        matchId: Long,
+        sets: List<Pair<String, Long>>,
+    ) {
         dsl.deleteFrom(matchSet).where(matchSet.MATCH_ID.eq(matchId)).execute()
         if (sets.isEmpty()) return
 
-        val insert = dsl.insertInto(matchSet, matchSet.ID, matchSet.SET_API_ID, matchSet.SET_NUMBER, matchSet.SET_WIN_CLUB_ID, matchSet.MATCH_ID)
+        val insert =
+            dsl.insertInto(
+                matchSet,
+                matchSet.ID,
+                matchSet.SET_API_ID,
+                matchSet.SET_NUMBER,
+                matchSet.SET_WIN_CLUB_ID,
+                matchSet.MATCH_ID,
+            )
         sets.forEachIndexed { index, (setApiId, winClubId) ->
             insert.values(TSID.Factory.getTsid().toLong(), setApiId, index + 1, winClubId, matchId)
         }
@@ -75,7 +86,8 @@ class MatchSetDao(
             ).from(matchSet)
             .leftJoin(clubProfiles)
             .on(
-                clubProfiles.CLUB_ID.eq(matchSet.SET_WIN_CLUB_ID)
+                clubProfiles.CLUB_ID
+                    .eq(matchSet.SET_WIN_CLUB_ID)
                     .and(clubProfiles.EFFECTIVE_FROM.le(matchDate))
                     .and(clubProfiles.EFFECTIVE_TO.isNull.or(clubProfiles.EFFECTIVE_TO.gt(matchDate))),
             ).where(matchSet.MATCH_ID.`in`(matchIds))

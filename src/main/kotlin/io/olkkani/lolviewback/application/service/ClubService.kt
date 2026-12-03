@@ -9,6 +9,5 @@ import org.springframework.stereotype.Service
 class ClubService(
     private val clubProfileJooqRepository: ClubProfileJooqRepository,
 ) {
-    fun getClubs(userId: Long): List<ClubResponse> =
-        clubProfileJooqRepository.findAllActive(userId).map { it.toResponse() }
+    fun getClubs(userId: Long): List<ClubResponse> = clubProfileJooqRepository.findAllActive(userId).map { it.toResponse() }
 }

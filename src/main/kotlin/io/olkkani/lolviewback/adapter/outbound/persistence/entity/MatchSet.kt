@@ -15,16 +15,13 @@ class MatchSet(
     var id: Long = TSID.Factory.getTsid().toLong(),
     var setApiId: String,
     var setNumber: Int,
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "set_win_club_id")
     var club: Club,
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "match_id")
-    var match: Match
+    var match: Match,
 )
-
 
 enum class MatchSetState {
     UNSTARTED,

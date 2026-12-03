@@ -47,12 +47,18 @@ class NaverEventWriter(
 
     /** Finds the tournament for a Naver leagueId, creating it or widening its dates to cover [startDate]..[endDate]. */
     @Transactional
-    fun saveTournament(league: League, naverLeagueId: String, startDate: LocalDate, endDate: LocalDate): Tournament {
+    fun saveTournament(
+        league: League,
+        naverLeagueId: String,
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): Tournament {
         val mapping = tournamentExternalIdRepository.findByProviderAndExternalId(Provider.NAVER, naverLeagueId)
         if (mapping == null) {
-            val tournament = tournamentRepository.saveAndFlush(
-                Tournament(tournamentName = naverLeagueId, startDate = startDate, endDate = endDate, league = league),
-            )
+            val tournament =
+                tournamentRepository.saveAndFlush(
+                    Tournament(tournamentName = naverLeagueId, startDate = startDate, endDate = endDate, league = league),
+                )
             tournamentExternalIdRepository.saveAndFlush(
                 TournamentExternalId(entityId = tournament.id, provider = Provider.NAVER, externalId = naverLeagueId),
             )
@@ -66,7 +72,10 @@ class NaverEventWriter(
 
     /** Saves one match with its clubs, participants and (for RESULT) sets. */
     @Transactional
-    fun saveMatch(tournament: Tournament, naverMatch: NaverMatch) {
+    fun saveMatch(
+        tournament: Tournament,
+        naverMatch: NaverMatch,
+    ) {
         val homeTeam = requireNotNull(naverMatch.homeTeam) { "match ${naverMatch.gameId} has no homeTeam" }
         val awayTeam = requireNotNull(naverMatch.awayTeam) { "match ${naverMatch.gameId} has no awayTeam" }
         val matchType = MatchType.fromBestOfCount(naverMatch.maxMatchCount)
@@ -80,18 +89,20 @@ class NaverEventWriter(
         val awayProfile = resolveProfile(awayTeam, startTime.toLocalDate())
 
         val matchApiId = "NAVER:${naverMatch.gameId}"
-        val match = matchPollingDao.upsertMatches(
-            listOf(
-                Match(
-                    startTime = startTime,
-                    matchType = matchType,
-                    matchState = state ?: MatchState.UNSTARTED,
-                    matchLabel = naverMatch.title ?: "",
-                    matchApiId = matchApiId,
-                    tournament = tournament,
-                ),
-            ),
-        ).single()
+        val match =
+            matchPollingDao
+                .upsertMatches(
+                    listOf(
+                        Match(
+                            startTime = startTime,
+                            matchType = matchType,
+                            matchState = state ?: MatchState.UNSTARTED,
+                            matchLabel = naverMatch.title ?: "",
+                            matchApiId = matchApiId,
+                            tournament = tournament,
+                        ),
+                    ),
+                ).single()
         matchPollingDao.updateSchedule(matchApiId, startTime, state)
         matchPollingDao.replaceParticipants(
             match.id,
@@ -108,7 +119,10 @@ class NaverEventWriter(
     }
 
     /** Canonical TBD profile for acronym TBD; otherwise the club mapped by teamId, created as an EVENT club if missing. */
-    private fun resolveProfile(team: NaverTeam, matchDate: LocalDate): ClubProfile {
+    private fun resolveProfile(
+        team: NaverTeam,
+        matchDate: LocalDate,
+    ): ClubProfile {
         if (team.nameEngAcronym == TBD_ABBREVIATION) {
             return clubProfileRepository.findByAbbreviation(TBD_ABBREVIATION)
                 ?: error("Canonical TBD club_profiles row is missing")
@@ -117,23 +131,25 @@ class NaverEventWriter(
         val mapping = clubExternalIdRepository.findByProviderAndExternalId(Provider.NAVER, team.teamId)
         if (mapping == null) {
             val club = clubRepository.saveAndFlush(Club(isActive = true, clubKind = ClubKind.EVENT))
-            val profile = clubProfileRepository.saveAndFlush(
-                ClubProfile(
-                    clubName = team.nameEng,
-                    abbreviation = team.nameEngAcronym,
-                    logoUrl = team.imageUrl ?: "",
-                    effectiveFrom = matchDate,
-                    club = club,
-                ),
-            )
+            val profile =
+                clubProfileRepository.saveAndFlush(
+                    ClubProfile(
+                        clubName = team.nameEng,
+                        abbreviation = team.nameEngAcronym,
+                        logoUrl = team.imageUrl ?: "",
+                        effectiveFrom = matchDate,
+                        club = club,
+                    ),
+                )
             clubExternalIdRepository.saveAndFlush(
                 ClubExternalId(entityId = club.id, provider = Provider.NAVER, externalId = team.teamId),
             )
             return profile
         }
 
-        val profile = clubProfileRepository.findFirstByClubIdOrderByEffectiveFromDesc(mapping.entityId)
-            ?: error("Club ${mapping.entityId} for Naver team ${team.teamId} has no profile")
+        val profile =
+            clubProfileRepository.findFirstByClubIdOrderByEffectiveFromDesc(mapping.entityId)
+                ?: error("Club ${mapping.entityId} for Naver team ${team.teamId} has no profile")
         // effective_from must not be later than the team's earliest match, or that match shows no profile.
         if (matchDate < profile.effectiveFrom) {
             profile.effectiveFrom = matchDate
