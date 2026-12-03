@@ -24,13 +24,6 @@ spring:
     scheduling:
       pool:
         size: 8
-  # Read once, when V2.3 seeds provider_endpoints.
-  flyway:
-    placeholders:
-      lolApiUrlTournament: ${LOL_API_URL_TOURNAMENT}
-      lolApiUrlMatch: ${LOL_API_URL_MATCH}
-      lolApiUrlSets: ${LOL_API_URL_SETS}
-      pandascoreApiUrlBrackets: ${PANDASCORE_API_URL_BRACKETS}
   # persistence
   jpa:
     hibernate:
@@ -52,8 +45,18 @@ spring:
 #        implicit-strategy: org.springframework.boot.hibernate.SpringImplicitNamingStrategy
 lol-api:
   key: ${LOL_API_KEY}
+  # URL env values are full URLs with {placeholders}.
+  url:
+    tournament: ${LOL_API_URL_TOURNAMENT}
+    match: ${LOL_API_URL_MATCH}
+    sets: ${LOL_API_URL_SETS}
 pandascore-api:
   token: ${PANDASCORE_API_TOKEN}
+  url:
+    brackets: ${PANDASCORE_API_URL_BRACKETS}
+naver-api:
+  url:
+    schedule-month: ${NAVER_API_URL_SCHEDULE_MONTH}
 
 --- # server-local
 spring:

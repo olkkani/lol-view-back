@@ -1,11 +1,9 @@
 package io.olkkani.lolviewback.adapter.outbound.client.naver
 
-import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
+import io.olkkani.lolviewback.adapter.config.NaverApiProperties
 import io.olkkani.lolviewback.adapter.outbound.client.naver.dto.NaverSchedule
 import io.olkkani.lolviewback.adapter.outbound.client.naver.dto.NaverScheduleResponse
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.http.client.reactive.ReactorClientHttpConnector
 import org.springframework.stereotype.Component
@@ -29,10 +27,10 @@ fun naverMatchState(status: String): MatchState? =
         else -> null
     }
 
-/** Client for esports-api.game.naver.com's monthly schedule endpoint. */
+/** Client for Naver esports' monthly schedule endpoint. */
 @Component
 class NaverEsportsApiClient(
-    private val endpointResolver: ProviderEndpointResolver,
+    private val properties: NaverApiProperties,
     webClientBuilder: WebClient.Builder,
 ) {
     private val connectionProvider =
@@ -53,16 +51,10 @@ class NaverEsportsApiClient(
         topLeagueId: String,
         month: YearMonth,
     ): NaverSchedule {
-        val uri =
-            endpointResolver.resolve(
-                Provider.NAVER,
-                EndpointKind.SCHEDULE_MONTH,
-                mapOf("month" to month.toString(), "topLeagueId" to topLeagueId),
-            )
         val response =
             webClient
                 .get()
-                .uri(uri)
+                .uri(properties.url.scheduleMonth, mapOf("month" to month.toString(), "topLeagueId" to topLeagueId))
                 .retrieve()
                 .bodyToMono(NaverScheduleResponse::class.java)
                 .retryWhen(RETRY_SPEC)

@@ -1,13 +1,8 @@
 package io.olkkani.lolviewback.adapter.outbound.client.naver
 
-import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
-import io.olkkani.lolviewback.adapter.outbound.persistence.ProviderEndpointRepository
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
+import io.olkkani.lolviewback.adapter.config.NaverApiProperties
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ProviderEndpoint
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -85,15 +80,14 @@ class NaverEsportsApiClientTest {
                         requestUri = request.uri()
                         response.header("Content-Type", "application/json").sendString(Mono.just(body))
                     }.bindNow()
-            val repository = mockk<ProviderEndpointRepository>()
-            every { repository.findByProviderAndKind(Provider.NAVER, EndpointKind.SCHEDULE_MONTH) } returns
-                ProviderEndpoint(
-                    provider = Provider.NAVER,
-                    kind = EndpointKind.SCHEDULE_MONTH,
-                    urlTemplate =
-                        "http://localhost:${server!!.port()}/schedule/month?month={month}&topLeagueId={topLeagueId}&relay=false",
+            val properties =
+                NaverApiProperties(
+                    NaverApiProperties.Url(
+                        scheduleMonth =
+                            "http://localhost:${server!!.port()}/schedule/month?month={month}&topLeagueId={topLeagueId}&relay=false",
+                    ),
                 )
-            NaverEsportsApiClient(ProviderEndpointResolver(repository), WebClient.builder())
+            NaverEsportsApiClient(properties, WebClient.builder())
                 .fetchMonth("chzzkcup", YearMonth.of(2026, 1))
         }
 }
