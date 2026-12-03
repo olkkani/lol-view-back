@@ -3,6 +3,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence.entity
 import com.nimbusds.openid.connect.sdk.assurance.claims.ISO3166_1Alpha2CountryCode.BO
 import io.hypersistence.tsid.TSID
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType.BO1
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType.BO2
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType.BO3
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType.BO5
 import jakarta.persistence.Entity
@@ -35,11 +36,13 @@ class Match(
 
 enum class MatchType {
     BO1,
+    BO2,
     BO3,
     BO5;
     companion object {
         fun fromBestOfCount(count: Int): MatchType = when(count){
             1 -> BO1
+            2 -> BO2
             3 -> BO3
             5 -> BO5
             else -> throw IllegalArgumentException("not support match type value: $count")

@@ -4,6 +4,7 @@ import io.olkkani.lolviewback.adapter.inbound.web.dto.ExternalIdRequest
 import io.olkkani.lolviewback.adapter.inbound.web.dto.LeagueRequest
 import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueExternalIdRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueRepository
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -108,5 +109,37 @@ class LeagueServiceIntegrationTest {
 
         assertEquals(1, fetched.externalIds.size)
         assertFalse(fetched.externalIds[0].externalId.isBlank())
+    }
+
+    @Test
+    fun `create without leagueKind defaults to REGULAR`() {
+        val result = leagueService.create(request("unique-${System.nanoTime()}"))
+
+        assertEquals(LeagueKind.REGULAR, leagueService.getById(result.id).leagueKind)
+    }
+
+    @Test
+    fun `create with EVENT persists EVENT`() {
+        val result = leagueService.create(request("unique-${System.nanoTime()}").copy(leagueKind = LeagueKind.EVENT))
+
+        assertEquals(LeagueKind.EVENT, leagueService.getById(result.id).leagueKind)
+    }
+
+    @Test
+    fun `update without leagueKind keeps EVENT`() {
+        val created = leagueService.create(request("unique-${System.nanoTime()}").copy(leagueKind = LeagueKind.EVENT))
+
+        leagueService.update(created.id, request("unused"))
+
+        assertEquals(LeagueKind.EVENT, leagueService.getById(created.id).leagueKind)
+    }
+
+    @Test
+    fun `update with EVENT changes a REGULAR league to EVENT`() {
+        val created = leagueService.create(request("unique-${System.nanoTime()}"))
+
+        leagueService.update(created.id, request("unused").copy(leagueKind = LeagueKind.EVENT))
+
+        assertEquals(LeagueKind.EVENT, leagueService.getById(created.id).leagueKind)
     }
 }

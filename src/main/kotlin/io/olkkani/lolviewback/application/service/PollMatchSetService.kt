@@ -5,6 +5,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.ClubRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetRepository
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchSet
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
@@ -30,7 +31,7 @@ class PollMatchSetService(
     suspend fun syncMatchSets() {
         val inProgressMatches =
             withContext(Dispatchers.IO) {
-                matchRepository.findAllByMatchState(MatchState.IN_PROGRESS)
+                matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR)
             }
         val matchDates = inProgressMatches.associate { it.id to it.startTime.toLocalDate() }
         val savedMatchSetsByMatchId: Map<Long, List<MatchSetProjection>> =
@@ -143,6 +144,7 @@ class PollMatchSetService(
     private fun winsToClinchSeries(matchType: MatchType): Int =
         when (matchType) {
             MatchType.BO1 -> 1
+            MatchType.BO2 -> 2
             MatchType.BO3 -> 2
             MatchType.BO5 -> 3
         }

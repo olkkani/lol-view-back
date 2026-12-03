@@ -35,13 +35,13 @@ class LeagueExternalIdRepositoryTest {
         // Entity ids below use the 2000s range to avoid colliding with the 1001-1006
         // leagues seeded in V1.1 and already backfilled into league_external_ids by
         // Migration A (V1.2) — those seeded rows already own the (entityId, LOLESPORTS) pair.
-        repository.save(LeagueExternalId(entityId = 2004L, provider = Provider.LOLESPORTS, externalId = "98767991310872058"))
+        repository.save(LeagueExternalId(entityId = 2004L, provider = Provider.LOLESPORTS, externalId = "test-2004"))
         entityManager.flush()
         entityManager.clear()
 
         val found = repository.findByEntityIdAndProvider(2004L, Provider.LOLESPORTS)
 
-        assertEquals("98767991310872058", found?.externalId)
+        assertEquals("test-2004", found?.externalId)
     }
 
     @Test

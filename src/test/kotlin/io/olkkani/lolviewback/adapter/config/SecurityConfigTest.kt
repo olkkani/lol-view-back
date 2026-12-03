@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.config
 
+import io.olkkani.lolviewback.ContextTest
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Role
 import io.olkkani.lolviewback.application.auth.JwtService
 import org.junit.jupiter.api.Test
@@ -11,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
 @SpringBootTest
+@ContextTest
 @AutoConfigureMockMvc
 class SecurityConfigTest {
 

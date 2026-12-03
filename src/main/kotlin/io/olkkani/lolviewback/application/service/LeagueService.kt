@@ -8,6 +8,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueExternalIdRepos
 import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueExternalId
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -25,6 +26,7 @@ class LeagueService(
                     logoUrl = request.logoUrl,
                     isActive = true,
                     logoBackdrop = request.logoBackdrop,
+                    leagueKind = request.leagueKind ?: LeagueKind.REGULAR,
                 ),
             )
 
@@ -67,6 +69,7 @@ class LeagueService(
         league.leagueName = request.leagueName
         league.logoUrl = request.logoUrl
         league.logoBackdrop = request.logoBackdrop
+        request.leagueKind?.let { league.leagueKind = it }
         val saved = leagueRepository.save(league)
         return saved.toResponse(leagueExternalIdRepository.findByEntityId(id))
     }

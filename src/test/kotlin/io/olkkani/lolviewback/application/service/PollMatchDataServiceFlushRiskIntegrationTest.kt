@@ -11,6 +11,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchParticipantRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.TournamentRepository
+import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueExternalId
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
@@ -169,6 +170,9 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
     lateinit var matchParticipantRepository: MatchParticipantRepository
 
     @Autowired
+    lateinit var clubProfileRepository: ClubProfileRepository
+
+    @Autowired
     lateinit var apiClientPort: LolApiClientPort
 
     @Autowired
@@ -261,6 +265,45 @@ class PollMatchDataServiceFlushRiskIntegrationTest {
         val participants = matchParticipantRepository.findByMatchIdIn(listOf(savedMatch.id))
         assertEquals(1, participants.size)
         assertEquals("BNT", participants.single().clubProfile.abbreviation)
+    }
+
+    @Test
+    fun `club-less team polled twice creates no new profile`() {
+        val league = leagueRepository.save(
+            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+        )
+        leagueExternalIdRepository.save(
+            LeagueExternalId(entityId = league.id, provider = Provider.LOLESPORTS, externalId = "clubless-league"),
+        )
+        tournamentRepository.save(
+            Tournament(
+                tournamentName = "LCK Clubless Cup",
+                startDate = LocalDate.now().minusDays(1),
+                endDate = LocalDate.now().plusDays(1),
+                league = league,
+            ),
+        )
+        val event = MatchScheduleEvent(
+            startTime = ZonedDateTime.now(),
+            state = "unstarted",
+            blockName = "Week 1",
+            match = MatchScheduleEventMatch(
+                id = "clubless-match",
+                teams = listOf(MatchScheduleEventTeam(name = "No Club", code = "NCLB", image = "https://example.com/nclb.png")),
+                strategy = MatchScheduleEventStrategy(type = "bestOf", count = 3),
+            ),
+        )
+        coEvery { apiClientPort.fetchMatches(any()) } returns emptyList()
+        coEvery { apiClientPort.fetchMatches(ProviderExternalId(Provider.LOLESPORTS, "clubless-league")) } returns listOf(event)
+
+        runBlocking {
+            pollMatchDataService.syncUpcomingMatches()
+            pollMatchDataService.syncUpcomingMatches()
+        }
+
+        assertEquals(1, clubProfileRepository.findAll().count { it.abbreviation == "NCLB" })
+        val savedMatch = matchRepository.findByMatchApiId("clubless-match")!!
+        assertEquals(1, matchParticipantRepository.findByMatchIdIn(listOf(savedMatch.id)).size)
     }
 
     /**

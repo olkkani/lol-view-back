@@ -1,7 +1,10 @@
 package io.olkkani.lolviewback.adapter.outbound.client.bracket
 
 import io.olkkani.lolviewback.adapter.config.PandaScoreProperties
+import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
 import io.olkkani.lolviewback.adapter.outbound.client.bracket.dto.PandaScoreMatch
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.client.reactive.ReactorClientHttpConnector
@@ -30,6 +33,7 @@ private val RETRY_SPEC: Retry =
 @Component
 class PandaScoreClient(
     private val properties: PandaScoreProperties,
+    private val endpointResolver: ProviderEndpointResolver,
     webClientBuilder: WebClient.Builder,
 ) {
     private val connectionProvider =
@@ -45,7 +49,9 @@ class PandaScoreClient(
     suspend fun fetchBrackets(tournamentId: String): List<PandaScoreMatch> =
         webClient
             .get()
-            .uri("${properties.url.brackets}$tournamentId/brackets")
+            .uri(
+                endpointResolver.resolve(Provider.PANDASCORE, EndpointKind.BRACKETS, mapOf("tournamentId" to tournamentId)),
+            )
             .header("Authorization", "Bearer ${properties.token}")
             .retrieve()
             .bodyToMono(object : ParameterizedTypeReference<List<PandaScoreMatch>>() {})

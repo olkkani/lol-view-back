@@ -23,6 +23,7 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchType
@@ -30,14 +31,15 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertThrows
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
 class PollMatchSetServiceTest {
 
-    private fun match(apiId: String = "match-1") = Match(
+    private fun match(apiId: String = "match-1", type: MatchType = MatchType.BO3) = Match(
         startTime = ZonedDateTime.now(),
-        matchType = MatchType.BO3,
+        matchType = type,
         matchState = MatchState.IN_PROGRESS,
         matchLabel = "Week 1",
         matchApiId = apiId,
@@ -63,7 +65,7 @@ class PollMatchSetServiceTest {
 
         val inProgressMatch = match()
 
-        every { matchRepository.findAllByMatchState(MatchState.IN_PROGRESS) } returns listOf(inProgressMatch)
+        every { matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR) } returns listOf(inProgressMatch)
         every { matchSetDao.findWinCountsByMatchIdIn(any(), any()) } returns emptyList()
         every { matchSetDao.findParticipantClubsByMatchIdIn(any()) } returns emptyList()
         coEvery { apiClientPort.fetchMatchSet(inProgressMatch.matchApiId) } returns null
@@ -88,7 +90,7 @@ class PollMatchSetServiceTest {
         val t1 = Club(isActive = true)
         val gen = Club(isActive = true)
 
-        every { matchRepository.findAllByMatchState(MatchState.IN_PROGRESS) } returns listOf(inProgressMatch)
+        every { matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR) } returns listOf(inProgressMatch)
         every { matchRepository.getReferenceById(inProgressMatch.id) } returns inProgressMatch
         every { matchSetDao.findWinCountsByMatchIdIn(any(), any()) } returns emptyList()
         every { matchSetDao.findParticipantClubsByMatchIdIn(any()) } returns listOf(
@@ -118,5 +120,72 @@ class PollMatchSetServiceTest {
 
         assertEquals("g1", saved.captured.setApiId)
         assertEquals(t1.id, saved.captured.club.id)
+    }
+
+    @Test
+    fun `fromBestOfCount maps supported counts and rejects others`() {
+        assertEquals(
+            listOf("BO1", "BO2", "BO3", "BO5"),
+            listOf(1, 2, 3, 5).map { MatchType.fromBestOfCount(it).name },
+        )
+        assertThrows(IllegalArgumentException::class.java) { MatchType.fromBestOfCount(7) }
+    }
+
+    @Test
+    fun `completes a match only once a team reaches the clinching win count for its type`() {
+        listOf(MatchType.BO1 to 1, MatchType.fromBestOfCount(2) to 2, MatchType.BO3 to 2, MatchType.BO5 to 3)
+            .forEach { (type, clinch) ->
+                assertEquals(MatchState.IN_PROGRESS, stateAfterSync(type, clinch - 1, 0), "$type below clinch")
+                assertEquals(MatchState.COMPLETED, stateAfterSync(type, clinch, 0), "$type at clinch")
+            }
+    }
+
+    @Test
+    fun `does not complete a BO2 match at one win each`() {
+        assertEquals(MatchState.IN_PROGRESS, stateAfterSync(MatchType.fromBestOfCount(2), 1, 1))
+    }
+
+    private fun stateAfterSync(type: MatchType, winsA: Int, winsB: Int): MatchState = runBlocking {
+        val apiClientPort = mockk<LolApiClientPort>()
+        val matchRepository = mockk<MatchRepository>()
+        val matchSetRepository = mockk<MatchSetRepository>()
+        val clubRepository = mockk<ClubRepository>()
+        val matchSetDao = mockk<MatchSetDao>()
+
+        val inProgressMatch = match(type = type)
+        val t1 = Club(isActive = true)
+        val gen = Club(isActive = true)
+
+        every { matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR) } returns listOf(inProgressMatch)
+        every { matchRepository.getReferenceById(inProgressMatch.id) } returns inProgressMatch
+        every { matchRepository.save(any()) } returns inProgressMatch
+        every { matchSetDao.findWinCountsByMatchIdIn(any(), any()) } returns emptyList()
+        every { matchSetDao.findParticipantClubsByMatchIdIn(any()) } returns listOf(
+            MatchParticipantClubProjection(inProgressMatch.id, t1.id, "T1"),
+            MatchParticipantClubProjection(inProgressMatch.id, gen.id, "GEN"),
+        )
+        every { clubRepository.getReferenceById(t1.id) } returns t1
+        every { clubRepository.getReferenceById(gen.id) } returns gen
+        every { matchSetRepository.save(any()) } answers { firstArg() }
+
+        fun team(code: String, wins: Int) = TeamResponse("id-$code", code, code, "img", ResultResponse(wins))
+        val games = (1..winsA + winsB).map { GameResponse(it, "g$it", SetState.COMPLETED, emptyList(), emptyList()) }
+        coEvery { apiClientPort.fetchMatchSet(inProgressMatch.matchApiId) } returns MatchSetApiResponse(
+            id = "e1",
+            type = "match",
+            tournament = TournamentResponse("t"),
+            league = LeagueResponse("l", "lck", "img", "LCK"),
+            match = MatchResponse(
+                strategy = StrategyResponse(5),
+                teams = listOf(team("T1", winsA), team("GEN", winsB)),
+                games = games,
+            ),
+            streams = emptyList(),
+        )
+
+        PollMatchSetService(apiClientPort, matchRepository, matchSetRepository, clubRepository, matchSetDao)
+            .syncMatchSets()
+
+        inProgressMatch.matchState
     }
 }

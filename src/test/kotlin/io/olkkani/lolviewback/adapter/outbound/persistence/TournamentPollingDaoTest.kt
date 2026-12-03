@@ -2,6 +2,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.TournamentPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 import jakarta.persistence.EntityManager
@@ -59,6 +60,30 @@ class TournamentPollingDaoTest {
         assertEquals(tournament.id, found.id)
         assertEquals(league.id, found.league.id)
         assertEquals(LogoBackdrop.DARK, found.league.logoBackdrop)
+        assertEquals(LeagueKind.REGULAR, found.league.leagueKind)
+    }
+
+    @Test
+    fun `returns only tournaments of REGULAR leagues`() {
+        fun inProgress(name: String, kind: LeagueKind) = tournamentRepository.save(
+            Tournament(
+                tournamentName = name,
+                startDate = today.minusDays(1),
+                endDate = today.plusDays(1),
+                league = leagueRepository.save(
+                    League(leagueName = name, logoUrl = "https://example.com/l.png", isActive = true, leagueKind = kind),
+                ),
+            ),
+        )
+        val regular = inProgress("Regular Cup", LeagueKind.REGULAR)
+        val event = inProgress("Event Cup", LeagueKind.EVENT)
+        entityManager.flush()
+        entityManager.clear()
+
+        val ids = tournamentPollingDao.findInProgressTournaments().map { it.id }
+
+        assertTrue(regular.id in ids)
+        assertTrue(event.id !in ids)
     }
 
     @Test

@@ -81,12 +81,15 @@ class MatchQueryService(
         return matches
             .reversed() // repository fetches newest-first for LIMIT; response is oldest-first
             .mapNotNull { match ->
-                val winnerClubId = winsByMatchId[match.id]?.maxByOrNull { it.wins }?.clubId
-                if (winnerClubId == null) {
+                val wins = winsByMatchId[match.id]
+                if (wins == null) {
                     logger.warn { "Match ${match.id} is COMPLETED but has no synced MatchSet rows; excluding from head-to-head" }
-                    null
-                } else {
-                    HeadToHeadResponse(matchId = requireNotNull(match.id), winnerClubId = winnerClubId)
+                    return@mapNotNull null
+                }
+                val maxWins = wins.maxOf { it.wins }
+                // A drawn series has no single winner, so it is left out.
+                wins.singleOrNull { it.wins == maxWins }?.let {
+                    HeadToHeadResponse(matchId = requireNotNull(match.id), winnerClubId = it.clubId)
                 }
             }
     }

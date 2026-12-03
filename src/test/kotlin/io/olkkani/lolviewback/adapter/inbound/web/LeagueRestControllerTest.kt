@@ -5,6 +5,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import io.olkkani.lolviewback.adapter.inbound.web.dto.LeagueRequest
 import io.olkkani.lolviewback.adapter.inbound.web.dto.LeagueResponse
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.application.service.LeagueService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,6 +23,7 @@ class LeagueRestControllerTest {
             isActive = true,
             logoBackdrop = LogoBackdrop.DARK,
             externalIds = emptyList(),
+            leagueKind = LeagueKind.REGULAR,
         )
 
     @Test

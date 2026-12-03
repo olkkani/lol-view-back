@@ -16,17 +16,21 @@ spring:
   config:
     activate:
       on-profile: common
-  # Scheduler thread pool: default Spring Boot pool size is 1, so every
-  # @Scheduled method (TournamentSyncScheduler@00:00, MatchDailySyncScheduler@00:05,
-  # MatchSetSyncScheduler@5min, RefreshTokenCleanupScheduler@03:00) shared a single
-  # thread. Because each runs synchronously (runBlocking / blocking JPA calls), a
-  # slow run could starve the next scheduler's trigger entirely — most visibly
-  # TournamentSyncScheduler at 00:00 delaying MatchDailySyncScheduler at 00:05.
-  # Sized to the number of distinct schedulers so none can block another.
+  # Scheduler thread pool: default Spring Boot pool size is 1. Schedulers run
+  # synchronously (runBlocking / blocking JPA calls), so a slow run on a shared
+  # thread could delay or starve another method's trigger. Sized to the number of
+  # @Scheduled methods (8) so none can block another.
   task:
     scheduling:
       pool:
-        size: 4
+        size: 8
+  # Read once, when V2.3 seeds provider_endpoints.
+  flyway:
+    placeholders:
+      lolApiUrlTournament: ${LOL_API_URL_TOURNAMENT}
+      lolApiUrlMatch: ${LOL_API_URL_MATCH}
+      lolApiUrlSets: ${LOL_API_URL_SETS}
+      pandascoreApiUrlBrackets: ${PANDASCORE_API_URL_BRACKETS}
   # persistence
   jpa:
     hibernate:
@@ -48,14 +52,8 @@ spring:
 #        implicit-strategy: org.springframework.boot.hibernate.SpringImplicitNamingStrategy
 lol-api:
   key: ${LOL_API_KEY}
-  url:
-    tournament: ${LOL_API_URL_TOURNAMENT}
-    match: ${LOL_API_URL_MATCH}
-    sets: ${LOL_API_URL_SETS}
 pandascore-api:
   token: ${PANDASCORE_API_TOKEN}
-  url:
-    brackets: ${PANDASCORE_API_URL_BRACKETS}
 
 --- # server-local
 spring:

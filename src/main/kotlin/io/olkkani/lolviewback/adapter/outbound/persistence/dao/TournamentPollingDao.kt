@@ -1,6 +1,7 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Tournament
 import org.jooq.DSLContext
@@ -25,6 +26,7 @@ class TournamentPollingDao(
             .where(
                 tournament.START_DATE.le(today.plusDays(7))
                     .and(tournament.END_DATE.ge(today))
+                    .and(league.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
             )
             .fetch { record ->
                 record.value1().toEntity(record.value2().toEntity())
@@ -38,6 +40,7 @@ class TournamentPollingDao(
             logoUrl = logoUrl,
             isActive = isActive,
             logoBackdrop = logoBackdrop?.let { LogoBackdrop.valueOf(it) },
+            leagueKind = LeagueKind.valueOf(leagueKind),
         )
 
     private fun TournamentsRecord.toEntity(league: League) =

@@ -3,6 +3,7 @@ package io.olkkani.lolviewback.adapter.outbound.persistence
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
@@ -97,6 +98,24 @@ class MatchRepositoryTest {
         effectiveTo = LocalDate.of(2099, 1, 1),
         club = club,
     )
+
+    @Test
+    fun `findAllByMatchStateAndTournamentLeagueLeagueKind returns only matches of the given state and league kind`() {
+        val regular = tournament()
+        val event = tournament().also { it.league.leagueKind = LeagueKind.EVENT }
+        fun saved(apiId: String, t: Tournament, state: MatchState) = matchRepository.save(
+            match(ZonedDateTime.now(kst), t).also { it.matchApiId = apiId; it.matchState = state },
+        )
+        saved("regular-live", regular, MatchState.IN_PROGRESS)
+        saved("regular-done", regular, MatchState.COMPLETED)
+        saved("event-live", event, MatchState.IN_PROGRESS)
+        matchRepository.flush()
+        entityManager.clear()
+
+        val result = matchRepository.findAllByMatchStateAndTournamentLeagueLeagueKind(MatchState.IN_PROGRESS, LeagueKind.REGULAR)
+
+        assertEquals(listOf("regular-live"), result.map { it.matchApiId })
+    }
 
     @Test
     fun `findHeadToHeadBefore returns only matches where both clubs participated`() {

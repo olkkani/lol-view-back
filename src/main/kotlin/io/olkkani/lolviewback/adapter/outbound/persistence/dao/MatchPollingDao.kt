@@ -1,6 +1,7 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence.dao
 
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
+import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LogoBackdrop
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Match
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchParticipant
@@ -126,7 +127,7 @@ class MatchPollingDao(
 
     /**
      * Matches whose start_time has passed but are not yet COMPLETED — the ones whose
-     * match_state may have moved on at the API since they were last saved.
+     * match_state may have moved on at the API since they were last saved. REGULAR leagues only.
      */
     fun findMatchesToPoll(now: ZonedDateTime): List<MatchPollTarget> =
         dsl.select(matches.MATCH_API_ID, matches.MATCH_STATE, leagues)
@@ -135,6 +136,7 @@ class MatchPollingDao(
             .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
             .where(matches.START_TIME.le(now.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime()))
             .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
+            .and(leagues.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
             .fetch { record ->
                 val league = record.value3()
                 MatchPollTarget(
@@ -146,9 +148,40 @@ class MatchPollingDao(
                         logoUrl = league.logoUrl,
                         isActive = league.isActive,
                         logoBackdrop = league.logoBackdrop?.let { LogoBackdrop.valueOf(it) },
+                        leagueKind = LeagueKind.valueOf(league.leagueKind),
                     ),
                 )
             }
+
+    /** Sets start_time (stored as UTC) and, when [state] is not null, match_state. */
+    fun updateSchedule(matchApiId: String, startTime: ZonedDateTime, state: MatchState?) {
+        var update = dsl.update(matches)
+            .set(matches.START_TIME, startTime.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime())
+        if (state != null) update = update.set(matches.MATCH_STATE, state.name)
+        update.where(matches.MATCH_API_ID.eq(matchApiId)).execute()
+    }
+
+    /** Deletes the match's participants, then inserts [participants] (same-profile rows collapse to one). */
+    fun replaceParticipants(matchId: Long, participants: List<MatchParticipant>) {
+        dsl.deleteFrom(matchParticipants).where(matchParticipants.MATCH_ID.eq(matchId)).execute()
+        upsertParticipants(participants)
+    }
+
+    /** Start times of EVENT-league matches not yet COMPLETED, with from <= start_time <= to. */
+    fun findUnfinishedEventStartTimes(from: ZonedDateTime, to: ZonedDateTime): List<ZonedDateTime> =
+        dsl.select(matches.START_TIME)
+            .from(matches)
+            .join(tournaments).on(matches.TOURNAMENT_ID.eq(tournaments.ID))
+            .join(leagues).on(tournaments.LEAGUE_ID.eq(leagues.ID))
+            .where(leagues.LEAGUE_KIND.eq(LeagueKind.EVENT.name))
+            .and(matches.MATCH_STATE.ne(MatchState.COMPLETED.name))
+            .and(
+                matches.START_TIME.between(
+                    from.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
+                    to.withZoneSameInstant(ZoneId.of("UTC")).toLocalDateTime(),
+                ),
+            )
+            .fetch { it.value1()!!.atZone(ZoneId.of("UTC")) }
 
     fun updateMatchStates(stateByMatchApiId: Map<String, MatchState>) {
         stateByMatchApiId.entries
