@@ -15,10 +15,8 @@ class League(
     var leagueName: String,
     var logoUrl: String,
     var isActive: Boolean,
-
     @Enumerated(EnumType.STRING)
     var logoBackdrop: LogoBackdrop? = null,
-
     @Enumerated(EnumType.STRING)
     var leagueKind: LeagueKind = LeagueKind.REGULAR,
 )

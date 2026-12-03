@@ -10,6 +10,7 @@ import java.time.ZonedDateTime
 
 interface MatchRepository : JpaRepository<Match, Long> {
     fun findByMatchApiId(matchApiId: String): Match?
+
     fun findByMatchState(matchState: MatchState): List<Match>
 
     /**
@@ -32,7 +33,10 @@ interface MatchRepository : JpaRepository<Match, Long> {
         end: ZonedDateTime,
     ): List<Match>
 
-    fun findAllByMatchStateAndTournamentLeagueLeagueKind(matchState: MatchState, leagueKind: LeagueKind): List<Match>
+    fun findAllByMatchStateAndTournamentLeagueLeagueKind(
+        matchState: MatchState,
+        leagueKind: LeagueKind,
+    ): List<Match>
 
     /**
      * Head-to-head lookup: both clubId1 and clubId2 must have a MatchParticipant

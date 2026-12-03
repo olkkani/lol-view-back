@@ -9,7 +9,6 @@ data class LeagueSyncSelection(
 )
 
 object MatchSyncWindowChecker {
-
     fun selectTournamentsToSync(
         allTournaments: List<Tournament>,
         today: LocalDate,
@@ -26,7 +25,10 @@ object MatchSyncWindowChecker {
         }
     }
 
-    private fun isInSyncWindow(tournament: Tournament, today: LocalDate): Boolean {
+    private fun isInSyncWindow(
+        tournament: Tournament,
+        today: LocalDate,
+    ): Boolean {
         val windowStart = tournament.startDate.minusDays(7)
         return !today.isBefore(windowStart) && !today.isAfter(tournament.endDate)
     }

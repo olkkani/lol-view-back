@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.olkkani.lolviewback.adapter.outbound.client.sync.LolEsportsApiClient
 import io.olkkani.lolviewback.adapter.outbound.client.sync.mapper.toEntity
 import io.olkkani.lolviewback.adapter.outbound.persistence.LeagueRepository
@@ -8,7 +9,6 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.TournamentRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.TournamentExternalId
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 
 @Service

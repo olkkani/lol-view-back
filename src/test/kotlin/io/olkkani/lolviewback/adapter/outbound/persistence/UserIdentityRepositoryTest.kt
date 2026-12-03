@@ -16,7 +16,6 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers
 @DataJpaTest
 class UserIdentityRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -36,9 +35,10 @@ class UserIdentityRepositoryTest {
     fun `findByProviderAndProviderUserId returns the matching identity`() {
         val user = userRepository.save(User(id = 1L))
         entityManager.flush()
-        val saved = userIdentityRepository.save(
-            UserIdentity(userId = user.id, provider = "GOOGLE", providerUserId = "sub-123"),
-        )
+        val saved =
+            userIdentityRepository.save(
+                UserIdentity(userId = user.id, provider = "GOOGLE", providerUserId = "sub-123"),
+            )
         entityManager.flush()
         entityManager.clear()
 

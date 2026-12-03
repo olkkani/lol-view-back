@@ -16,7 +16,6 @@ class Club(
     var isActive: Boolean,
     var foundedDate: LocalDate? = null,
     var disbandedDate: LocalDate? = null,
-
     @Enumerated(EnumType.STRING)
     var clubKind: ClubKind = ClubKind.STANDING,
 )

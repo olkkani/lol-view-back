@@ -17,7 +17,6 @@ import java.time.LocalDateTime
 @Testcontainers
 @DataJpaTest
 class RefreshTokenRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -37,14 +36,15 @@ class RefreshTokenRepositoryTest {
     fun `findByTokenHashForUpdate returns the matching row`() {
         val user = userRepository.save(User(id = 1L))
         entityManager.flush()
-        val saved = refreshTokenRepository.save(
-            RefreshToken(
-                userId = user.id,
-                tokenHash = "hash-1",
-                expiresAt = LocalDateTime.now().plusDays(14),
-                createdAt = LocalDateTime.now(),
-            ),
-        )
+        val saved =
+            refreshTokenRepository.save(
+                RefreshToken(
+                    userId = user.id,
+                    tokenHash = "hash-1",
+                    expiresAt = LocalDateTime.now().plusDays(14),
+                    createdAt = LocalDateTime.now(),
+                ),
+            )
         entityManager.flush()
         entityManager.clear()
 
@@ -65,10 +65,20 @@ class RefreshTokenRepositoryTest {
         val user = userRepository.save(User(id = 2L))
         entityManager.flush()
         refreshTokenRepository.save(
-            RefreshToken(userId = user.id, tokenHash = "hash-a", expiresAt = LocalDateTime.now().plusDays(1), createdAt = LocalDateTime.now()),
+            RefreshToken(
+                userId = user.id,
+                tokenHash = "hash-a",
+                expiresAt = LocalDateTime.now().plusDays(1),
+                createdAt = LocalDateTime.now(),
+            ),
         )
         refreshTokenRepository.save(
-            RefreshToken(userId = user.id, tokenHash = "hash-b", expiresAt = LocalDateTime.now().plusDays(1), createdAt = LocalDateTime.now()),
+            RefreshToken(
+                userId = user.id,
+                tokenHash = "hash-b",
+                expiresAt = LocalDateTime.now().plusDays(1),
+                createdAt = LocalDateTime.now(),
+            ),
         )
         entityManager.flush()
         entityManager.clear()
@@ -86,10 +96,20 @@ class RefreshTokenRepositoryTest {
         val user = userRepository.save(User(id = 3L))
         entityManager.flush()
         refreshTokenRepository.save(
-            RefreshToken(userId = user.id, tokenHash = "expired", expiresAt = LocalDateTime.now().minusDays(1), createdAt = LocalDateTime.now().minusDays(15)),
+            RefreshToken(
+                userId = user.id,
+                tokenHash = "expired",
+                expiresAt = LocalDateTime.now().minusDays(1),
+                createdAt = LocalDateTime.now().minusDays(15),
+            ),
         )
         refreshTokenRepository.save(
-            RefreshToken(userId = user.id, tokenHash = "still-valid", expiresAt = LocalDateTime.now().plusDays(1), createdAt = LocalDateTime.now()),
+            RefreshToken(
+                userId = user.id,
+                tokenHash = "still-valid",
+                expiresAt = LocalDateTime.now().plusDays(1),
+                createdAt = LocalDateTime.now(),
+            ),
         )
         entityManager.flush()
         entityManager.clear()

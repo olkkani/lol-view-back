@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test
 import org.springframework.dao.DataIntegrityViolationException
 
 class ResolveIdentityServiceTest {
-
     private val userIdentityRepository = mockk<UserIdentityRepository>()
     private val userRepository = mockk<UserRepository>()
     private val service = ResolveIdentityService(userIdentityRepository, userRepository)
@@ -29,7 +28,8 @@ class ResolveIdentityServiceTest {
         every { userIdentityRepository.findByProviderAndProviderUserId(AuthProvider.GOOGLE.name, "sub-1") } returns null
         val savedUser = User(id = 100L)
         every { userRepository.save(any()) } returns savedUser
-        every { userIdentityRepository.saveAndFlush(any()) } returns UserIdentity(id = 1L, userId = 100L, provider = "GOOGLE", providerUserId = "sub-1")
+        every { userIdentityRepository.saveAndFlush(any()) } returns
+            UserIdentity(id = 1L, userId = 100L, provider = "GOOGLE", providerUserId = "sub-1")
 
         val result = service.resolveIdentity(AuthProvider.GOOGLE, "sub-1", currentSessionUserId = null)
 

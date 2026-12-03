@@ -1,0 +1,20 @@
+# buildUponDefaultConfig = true: only overrides are listed here.
+style:
+  MaxLineLength:
+    maxLineLength: 140 # same as ktlint
+  ReturnCount:
+    active: false # early-return guards are intentional
+  LoopWithTooManyJumpStatements:
+    active: false # guard continue/break in sync loops is intentional
+  ForbiddenComment:
+    comments: # TODO is allowed
+      - reason: 'Forbidden FIXME todo marker in comment, please fix the problem.'
+        value: 'FIXME:'
+      - reason: 'Forbidden STOPSHIP todo marker in comment, please address the problem before shipping the code.'
+        value: 'STOPSHIP:'
+complexity:
+  LongMethod:
+    excludes: ['**/test/**'] # long scenario tests are fine
+exceptions:
+  TooGenericExceptionCaught:
+    active: false # schedulers and sync loops must survive any failure

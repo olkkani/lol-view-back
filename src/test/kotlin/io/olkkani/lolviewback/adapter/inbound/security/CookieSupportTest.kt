@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CookieSupportTest {
-
     @Test
     fun `access token cookie is httpOnly, secure, path-scoped to root, and carries the value`() {
         val cookie = CookieSupport.buildAccessTokenCookie("access-value", maxAgeSeconds = 1800)

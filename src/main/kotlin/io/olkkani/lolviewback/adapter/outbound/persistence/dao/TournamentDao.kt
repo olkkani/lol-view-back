@@ -16,15 +16,16 @@ class TournamentDao(
         providerA: Provider,
         providerB: Provider,
     ): List<Long> =
-        dsl.selectDistinct(externalIdA.ENTITY_ID)
+        dsl
+            .selectDistinct(externalIdA.ENTITY_ID)
             .from(externalIdA)
             .where(externalIdA.PROVIDER.eq(providerA.name))
             .andExists(
-                dsl.selectOne()
+                dsl
+                    .selectOne()
                     .from(externalIdB)
                     .where(externalIdB.PROVIDER.eq(providerB.name))
                     .and(externalIdB.ENTITY_ID.eq(externalIdA.ENTITY_ID)),
-            )
-            .orderBy(externalIdA.ENTITY_ID)
+            ).orderBy(externalIdA.ENTITY_ID)
             .fetch(externalIdA.ENTITY_ID)
 }

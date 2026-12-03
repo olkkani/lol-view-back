@@ -11,8 +11,13 @@ import java.util.Base64
 import java.util.Date
 
 sealed class JwtParseResult {
-    data class Valid(val userId: Long, val role: Role) : JwtParseResult()
+    data class Valid(
+        val userId: Long,
+        val role: Role,
+    ) : JwtParseResult()
+
     object Expired : JwtParseResult()
+
     object Invalid : JwtParseResult()
 }
 
@@ -23,10 +28,14 @@ class JwtService(
 ) {
     private val key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(secret))
 
-    fun issueToken(userId: Long, role: Role): String {
+    fun issueToken(
+        userId: Long,
+        role: Role,
+    ): String {
         val now = Date()
         val expiry = Date(now.time + accessExpirationMinutes * 60_000)
-        return Jwts.builder()
+        return Jwts
+            .builder()
             .subject(userId.toString())
             .claim("role", role.name)
             .issuedAt(now)
@@ -40,22 +49,24 @@ class JwtService(
         return (result as? JwtParseResult.Valid)?.userId
     }
 
-    fun parseResult(token: String): JwtParseResult {
-        return try {
-            val claims = Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token)
-                .payload
-            val role = runCatching { Role.valueOf(claims["role"] as? String ?: Role.USER.name) }
-                .getOrDefault(Role.USER)
+    fun parseResult(token: String): JwtParseResult =
+        try {
+            val claims =
+                Jwts
+                    .parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .payload
+            val role =
+                runCatching { Role.valueOf(claims["role"] as? String ?: Role.USER.name) }
+                    .getOrDefault(Role.USER)
             JwtParseResult.Valid(claims.subject.toLong(), role)
-        } catch (ex: ExpiredJwtException) {
+        } catch (expected: ExpiredJwtException) {
             JwtParseResult.Expired
-        } catch (ex: JwtException) {
+        } catch (expected: JwtException) {
             JwtParseResult.Invalid
-        } catch (ex: IllegalArgumentException) {
+        } catch (expected: IllegalArgumentException) {
             JwtParseResult.Invalid
         }
-    }
 }

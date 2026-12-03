@@ -11,6 +11,8 @@ import org.jooq.generated.tables.records.TournamentsRecord
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
 
+private const val START_LOOKAHEAD_DAYS = 7L
+
 @Repository
 class TournamentPollingDao(
     private val dsl: DSLContext,
@@ -20,15 +22,17 @@ class TournamentPollingDao(
 
     fun findInProgressTournaments(): List<Tournament> {
         val today = LocalDate.now()
-        return dsl.select(tournament, league)
+        return dsl
+            .select(tournament, league)
             .from(tournament)
-            .join(league).on(tournament.LEAGUE_ID.eq(league.ID))
+            .join(league)
+            .on(tournament.LEAGUE_ID.eq(league.ID))
             .where(
-                tournament.START_DATE.le(today.plusDays(7))
+                tournament.START_DATE
+                    .le(today.plusDays(START_LOOKAHEAD_DAYS))
                     .and(tournament.END_DATE.ge(today))
-                    .and(league.LEAGUE_KIND.eq(LeagueKind.REGULAR.name))
-            )
-            .fetch { record ->
+                    .and(league.LEAGUE_KIND.eq(LeagueKind.REGULAR.name)),
+            ).fetch { record ->
                 record.value1().toEntity(record.value2().toEntity())
             }
     }

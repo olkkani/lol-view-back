@@ -11,8 +11,8 @@ data class ClubResponse(
     val clubId: String,
 )
 
-fun ClubWithFollowProjection.toResponse(): ClubResponse {
-    return ClubResponse(
+fun ClubWithFollowProjection.toResponse(): ClubResponse =
+    ClubResponse(
         id = this.clubProfileId,
         name = this.abbreviation.orEmpty(),
         imageUrl = this.logoUrl.orEmpty(),
@@ -20,4 +20,3 @@ fun ClubWithFollowProjection.toResponse(): ClubResponse {
         isFollowed = this.isFollowed,
         clubId = this.clubId?.toString().orEmpty(),
     )
-}

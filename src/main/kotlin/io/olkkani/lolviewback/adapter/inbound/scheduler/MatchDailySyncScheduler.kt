@@ -1,8 +1,8 @@
 package io.olkkani.lolviewback.adapter.inbound.scheduler
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.olkkani.lolviewback.application.service.PollMatchDataService
 import kotlinx.coroutines.runBlocking
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 

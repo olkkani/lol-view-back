@@ -8,7 +8,6 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class MatchRangeTest {
-
     private val kst = ZoneId.of("Asia/Seoul")
     private val today = LocalDate.of(2026, 8, 12)
 

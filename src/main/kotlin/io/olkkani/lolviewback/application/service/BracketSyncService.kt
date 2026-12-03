@@ -1,5 +1,7 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KLogger
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.olkkani.lolviewback.adapter.outbound.client.bracket.PandaScoreClient
 import io.olkkani.lolviewback.adapter.outbound.persistence.TournamentRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketMatchDao
@@ -8,8 +10,6 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.github.oshai.kotlinlogging.KLogger
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +25,6 @@ class BracketSyncService(
     private val nowProvider: () -> Instant = Instant::now,
     private val log: KLogger = KotlinLogging.logger {},
 ) {
-
     // Log-spam guard: an unmapped or persistently-failing tournament must not
     // log once per 5-minute tick forever. Rate-limited to once per hour per
     // lolesports tournament id.

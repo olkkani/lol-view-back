@@ -22,7 +22,6 @@ import java.time.Instant
 import java.time.LocalDate
 
 class BracketSyncServiceTest {
-
     private val tournamentRepository = mockk<TournamentRepository>()
     private val tournamentDao = mockk<TournamentDao>()
     private val externalIdLookupService = mockk<ExternalIdLookupService>()
@@ -31,13 +30,14 @@ class BracketSyncServiceTest {
 
     private fun league() = League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true)
 
-    private fun tournament(id: Long) = Tournament(
-        id = id,
-        tournamentName = "LCK Summer 2026",
-        startDate = LocalDate.now(),
-        endDate = LocalDate.now().plusDays(30),
-        league = league(),
-    )
+    private fun tournament(id: Long) =
+        Tournament(
+            id = id,
+            tournamentName = "LCK Summer 2026",
+            startDate = LocalDate.now(),
+            endDate = LocalDate.now().plusDays(30),
+            league = league(),
+        )
 
     @Test
     fun `only syncs tournaments with both LOLESPORTS and PANDASCORE mappings`() {
@@ -90,10 +90,16 @@ class BracketSyncServiceTest {
         val log = mockk<KLogger>(relaxed = true)
 
         val fixedNow = Instant.parse("2026-01-01T00:00:00Z")
-        val service = BracketSyncService(
-            tournamentRepository, tournamentDao, externalIdLookupService, client, dao,
-            nowProvider = { fixedNow }, log = log,
-        )
+        val service =
+            BracketSyncService(
+                tournamentRepository,
+                tournamentDao,
+                externalIdLookupService,
+                client,
+                dao,
+                nowProvider = { fixedNow },
+                log = log,
+            )
 
         runBlocking {
             service.syncAllMappedTournaments()
@@ -116,10 +122,16 @@ class BracketSyncServiceTest {
         val log = mockk<KLogger>(relaxed = true)
 
         var now = Instant.parse("2026-01-01T00:00:00Z")
-        val service = BracketSyncService(
-            tournamentRepository, tournamentDao, externalIdLookupService, client, dao,
-            nowProvider = { now }, log = log,
-        )
+        val service =
+            BracketSyncService(
+                tournamentRepository,
+                tournamentDao,
+                externalIdLookupService,
+                client,
+                dao,
+                nowProvider = { now },
+                log = log,
+            )
 
         runBlocking {
             service.syncAllMappedTournaments()

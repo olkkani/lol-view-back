@@ -17,7 +17,6 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers
 @DataJpaTest
 class LeagueExternalIdRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection

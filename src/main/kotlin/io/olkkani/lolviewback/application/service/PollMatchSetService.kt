@@ -1,5 +1,7 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KotlinLogging
+import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.GameResponse
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.SetState
 import io.olkkani.lolviewback.adapter.outbound.persistence.ClubRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
@@ -15,7 +17,6 @@ import io.olkkani.lolviewback.adapter.outbound.persistence.projection.MatchSetPr
 import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 
 @Service
@@ -92,10 +93,37 @@ class PollMatchSetService(
                 matchRepository.getReferenceById(match.id)
             }
 
+        saveCompletedSets(
+            match.matchApiId,
+            matchRef,
+            newlyCompletedGames,
+            teamAClubId to apiTeamA.result.gameWins - teamASavedWins,
+            teamBClubId to apiTeamB.result.gameWins - teamBSavedWins,
+        )
+
+        val winsToClinch = winsToClinchSeries(match.matchType)
+        if (apiTeamA.result.gameWins >= winsToClinch || apiTeamB.result.gameWins >= winsToClinch) {
+            matchRef.matchState = MatchState.COMPLETED
+            withContext(Dispatchers.IO) {
+                matchRepository.save(matchRef)
+            }
+        }
+    }
+
+    private suspend fun saveCompletedSets(
+        matchApiId: String,
+        matchRef: Match,
+        newlyCompletedGames: List<GameResponse>,
+        teamA: Pair<Long, Int>,
+        teamB: Pair<Long, Int>,
+    ) {
+        val (teamAClubId, teamAGain) = teamA
+        val (teamBClubId, teamBGain) = teamB
+
         // Distribute each team's newly-gained wins across the newly completed games,
         // in order, since the API only reports final win totals per team, not per game.
-        var teamAWinsRemaining = apiTeamA.result.gameWins - teamASavedWins
-        var teamBWinsRemaining = apiTeamB.result.gameWins - teamBSavedWins
+        var teamAWinsRemaining = teamAGain
+        var teamBWinsRemaining = teamBGain
 
         for (apiCompletedGame in newlyCompletedGames) {
             val winningClubId =
@@ -112,7 +140,7 @@ class PollMatchSetService(
 
                     else -> {
                         error(
-                            "Could not determine winning team for completed game ${apiCompletedGame.id} on match ${match.matchApiId}",
+                            "Could not determine winning team for completed game ${apiCompletedGame.id} on match $matchApiId",
                         )
                     }
                 }
@@ -131,16 +159,9 @@ class PollMatchSetService(
                 ),
             )
         }
-
-        val winsToClinch = winsToClinchSeries(match.matchType)
-        if (apiTeamA.result.gameWins >= winsToClinch || apiTeamB.result.gameWins >= winsToClinch) {
-            matchRef.matchState = MatchState.COMPLETED
-            withContext(Dispatchers.IO) {
-                matchRepository.save(matchRef)
-            }
-        }
     }
 
+    @Suppress("MagicNumber")
     private fun winsToClinchSeries(matchType: MatchType): Int =
         when (matchType) {
             MatchType.BO1 -> 1

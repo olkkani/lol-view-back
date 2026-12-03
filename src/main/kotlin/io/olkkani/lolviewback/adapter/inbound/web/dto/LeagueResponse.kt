@@ -38,9 +38,7 @@ class LeagueNotFoundException(
     message: String,
 ) : NoSuchElementException(message)
 
-fun League.toResponse(
-    externalIds: List<LeagueExternalId>,
-): LeagueResponse =
+fun League.toResponse(externalIds: List<LeagueExternalId>): LeagueResponse =
     LeagueResponse(
         id = this.id,
         leagueName = this.leagueName,

@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.application.service
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.olkkani.lolviewback.adapter.inbound.web.dto.HeadToHeadResponse
 import io.olkkani.lolviewback.adapter.inbound.web.dto.InvalidHeadToHeadRequestException
 import io.olkkani.lolviewback.adapter.inbound.web.dto.MatchNotFoundException
@@ -9,7 +10,6 @@ import io.olkkani.lolviewback.adapter.inbound.web.dto.toResponse
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchParticipantRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.MatchRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchSetDao
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import java.time.LocalDate
@@ -56,8 +56,10 @@ class MatchQueryService(
     }
 
     fun findHeadToHead(matchId: Long): List<HeadToHeadResponse> {
-        val currentMatch = matchRepository.findById(matchId)
-            .orElseThrow { MatchNotFoundException("Match not found: $matchId") }
+        val currentMatch =
+            matchRepository
+                .findById(matchId)
+                .orElseThrow { MatchNotFoundException("Match not found: $matchId") }
 
         val currentParticipants = matchParticipantRepository.findByMatchIdIn(listOf(matchId))
         val clubIds = currentParticipants.mapNotNull { it.club?.id }.distinct()
@@ -68,15 +70,21 @@ class MatchQueryService(
         }
         val (clubId1, clubId2) = clubIds[0] to clubIds[1]
 
-        val matches = matchRepository.findHeadToHeadBefore(
-            clubId1, clubId2, currentMatch.startTime, PageRequest.of(0, 5),
-        )
+        val matches =
+            matchRepository.findHeadToHeadBefore(
+                clubId1,
+                clubId2,
+                currentMatch.startTime,
+                PageRequest.of(0, 5),
+            )
         if (matches.isEmpty()) return emptyList()
 
         val matchIds = matches.mapNotNull { it.id }
         val matchDates = matches.associate { it.id to it.startTime.toLocalDate() }
-        val winsByMatchId = matchSetDao.findWinCountsByMatchIdIn(matchIds, matchDates)
-            .groupBy { it.matchId }
+        val winsByMatchId =
+            matchSetDao
+                .findWinCountsByMatchIdIn(matchIds, matchDates)
+                .groupBy { it.matchId }
 
         return matches
             .reversed() // repository fetches newest-first for LIMIT; response is oldest-first

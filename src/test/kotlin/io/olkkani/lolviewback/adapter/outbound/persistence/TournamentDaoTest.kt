@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.TournamentDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
@@ -12,6 +11,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -23,7 +23,6 @@ import java.time.LocalDate
 @SpringBootTest
 @Transactional
 class TournamentDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -45,18 +44,20 @@ class TournamentDaoTest {
     @Autowired
     lateinit var entityManager: EntityManager
 
-    private fun league() = leagueRepository.save(
-        League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
-    )
+    private fun league() =
+        leagueRepository.save(
+            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+        )
 
-    private fun tournament(league: League) = tournamentRepository.save(
-        Tournament(
-            tournamentName = "LCK Summer 2026",
-            startDate = LocalDate.now(),
-            endDate = LocalDate.now().plusDays(30),
-            league = league,
-        ),
-    )
+    private fun tournament(league: League) =
+        tournamentRepository.save(
+            Tournament(
+                tournamentName = "LCK Summer 2026",
+                startDate = LocalDate.now(),
+                endDate = LocalDate.now().plusDays(30),
+                league = league,
+            ),
+        )
 
     @Test
     fun `returns only tournaments with both LOLESPORTS and PANDASCORE mappings`() {

@@ -54,16 +54,21 @@ class NaverEventSyncService(
     /** This and next KST month, plus the KST month of any unfinished EVENT match that started in the last 24h. */
     private suspend fun monthsToFetch(now: Instant): Set<YearMonth> {
         val current = YearMonth.from(now.atZone(KST))
-        val recentUnfinished = withContext(Dispatchers.IO) {
-            matchPollingDao.findUnfinishedEventStartTimes(
-                now.minus(Duration.ofHours(24)).atZone(ZoneOffset.UTC),
-                now.atZone(ZoneOffset.UTC),
-            )
-        }
+        val recentUnfinished =
+            withContext(Dispatchers.IO) {
+                matchPollingDao.findUnfinishedEventStartTimes(
+                    now.minus(Duration.ofHours(24)).atZone(ZoneOffset.UTC),
+                    now.atZone(ZoneOffset.UTC),
+                )
+            }
         return setOf(current, current.plusMonths(1)) + recentUnfinished.map { YearMonth.from(it.withZoneSameInstant(KST)) }
     }
 
-    private suspend fun syncLeague(league: League, topLeagueId: String, months: Set<YearMonth>) {
+    private suspend fun syncLeague(
+        league: League,
+        topLeagueId: String,
+        months: Set<YearMonth>,
+    ) {
         val matches = months.flatMap { apiClient.fetchMonth(topLeagueId, it).matches }
         if (matches.isEmpty()) {
             log.warn { "Naver returned no matches for league ${league.id} (topLeagueId=$topLeagueId) in $months" }
@@ -72,9 +77,10 @@ class NaverEventSyncService(
 
         for ((naverLeagueId, seasonMatches) in matches.groupBy { it.leagueId }) {
             val dates = seasonMatches.map { Instant.ofEpochMilli(it.startDate).atZone(KST).toLocalDate() }
-            val tournament = withContext(Dispatchers.IO) {
-                writer.saveTournament(league, naverLeagueId, dates.min(), dates.max())
-            }
+            val tournament =
+                withContext(Dispatchers.IO) {
+                    writer.saveTournament(league, naverLeagueId, dates.min(), dates.max())
+                }
             for (match in seasonMatches) {
                 try {
                     withContext(Dispatchers.IO) { writer.saveMatch(tournament, match) }

@@ -2,7 +2,6 @@ package io.olkkani.lolviewback.adapter.outbound.client.naver
 
 import io.olkkani.lolviewback.adapter.config.NaverApiProperties
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.MatchState
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -74,7 +73,8 @@ class NaverEsportsApiClientTest {
     private fun fetch(body: String) =
         runBlocking {
             server =
-                HttpServer.create()
+                HttpServer
+                    .create()
                     .host("localhost")
                     .handle { request, response ->
                         requestUri = request.uri()

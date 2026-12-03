@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.Duration
 
 @RestController
 @RequestMapping("/auth")
@@ -94,7 +95,7 @@ class AuthRestController(
                     payload.id.toString(),
                     currentSessionUserId = null,
                 )
-            } catch (ex: IdentityAlreadyLinkedException) {
+            } catch (expected: IdentityAlreadyLinkedException) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).build()
             }
 
@@ -117,9 +118,13 @@ class AuthRestController(
         // promotion or demotion takes effect on the next refresh cycle, not just the next login.
         val role = userRepository.findById(userId).map { it.role }.orElse(Role.USER)
         val accessToken = jwtService.issueToken(userId, role)
-        val accessCookie: ResponseCookie = CookieSupport.buildAccessTokenCookie(accessToken, accessExpirationMinutes * 60)
+        val accessCookie: ResponseCookie =
+            CookieSupport.buildAccessTokenCookie(
+                accessToken,
+                Duration.ofMinutes(accessExpirationMinutes).seconds,
+            )
         val refreshCookie: ResponseCookie =
-            CookieSupport.buildRefreshTokenCookie(newRawRefreshToken, refreshExpirationDays * 86_400)
+            CookieSupport.buildRefreshTokenCookie(newRawRefreshToken, Duration.ofDays(refreshExpirationDays).seconds)
         return ResponseEntity
             .noContent()
             .header(HttpHeaders.SET_COOKIE, accessCookie.toString())

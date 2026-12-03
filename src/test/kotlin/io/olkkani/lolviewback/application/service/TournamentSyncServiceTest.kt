@@ -21,20 +21,20 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
 class TournamentSyncServiceTest {
-
     private val leagueRepository = mockk<LeagueRepository>()
     private val tournamentRepository = mockk<TournamentRepository>()
     private val tournamentExternalIdRepository = mockk<TournamentExternalIdRepository>(relaxed = true)
     private val apiClient = mockk<LolEsportsApiClient>()
     private val externalIdLookupService = mockk<ExternalIdLookupService>()
 
-    private val service = TournamentSyncService(
-        leagueRepository,
-        tournamentRepository,
-        tournamentExternalIdRepository,
-        apiClient,
-        externalIdLookupService,
-    )
+    private val service =
+        TournamentSyncService(
+            leagueRepository,
+            tournamentRepository,
+            tournamentExternalIdRepository,
+            apiClient,
+            externalIdLookupService,
+        )
 
     private fun league(id: Long) = League(id = id, leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true)
 
@@ -74,10 +74,14 @@ class TournamentSyncServiceTest {
     @Test
     fun `dedups a fetched tournament already present by its resolved lolesports external id`() {
         val league = league(1004L)
-        val existingTournament = Tournament(
-            id = 2001L, tournamentName = "LCK Split 2 2026",
-            startDate = LocalDate.now().minusMonths(2), endDate = LocalDate.now().minusDays(1), league = league,
-        )
+        val existingTournament =
+            Tournament(
+                id = 2001L,
+                tournamentName = "LCK Split 2 2026",
+                startDate = LocalDate.now().minusMonths(2),
+                endDate = LocalDate.now().minusDays(1),
+                league = league,
+            )
         every { leagueRepository.findByIsActiveTrue() } returns listOf(league)
         every { tournamentRepository.findAll() } returns listOf(existingTournament)
         every {
@@ -90,9 +94,15 @@ class TournamentSyncServiceTest {
         // resolved external id) — proving the dedup check is what prevents the save.
         coEvery {
             apiClient.fetchTournaments(ProviderExternalId(Provider.LOLESPORTS, "lolesports-1004"))
-        } returns listOf(
-            TournamentApiResponse(apiId = "already-synced-id", name = "LCK Split 2 2026", startDate = LocalDate.now().minusMonths(2), endDate = LocalDate.now().minusDays(1)),
-        )
+        } returns
+            listOf(
+                TournamentApiResponse(
+                    apiId = "already-synced-id",
+                    name = "LCK Split 2 2026",
+                    startDate = LocalDate.now().minusMonths(2),
+                    endDate = LocalDate.now().minusDays(1),
+                ),
+            )
 
         runBlocking { service.syncNewTournaments() }
 
@@ -103,10 +113,14 @@ class TournamentSyncServiceTest {
     fun `writes a new tournament_external_ids row for each newly synced tournament`() {
         val league = league(1004L)
         val newTournamentSlot = slot<Tournament>()
-        val savedTournament = Tournament(
-            id = 3001L, tournamentName = "LCK Split 3 2026",
-            startDate = LocalDate.now(), endDate = LocalDate.now().plusDays(60), league = league,
-        )
+        val savedTournament =
+            Tournament(
+                id = 3001L,
+                tournamentName = "LCK Split 3 2026",
+                startDate = LocalDate.now(),
+                endDate = LocalDate.now().plusDays(60),
+                league = league,
+            )
         every { leagueRepository.findByIsActiveTrue() } returns listOf(league)
         every { tournamentRepository.findAll() } returns emptyList()
         every {
@@ -115,9 +129,15 @@ class TournamentSyncServiceTest {
         every { externalIdLookupService.resolveAllTournaments(emptyList(), Provider.LOLESPORTS) } returns emptyMap()
         coEvery {
             apiClient.fetchTournaments(ProviderExternalId(Provider.LOLESPORTS, "lolesports-1004"))
-        } returns listOf(
-            TournamentApiResponse(apiId = "new-tournament-id", name = "LCK Split 3 2026", startDate = LocalDate.now(), endDate = LocalDate.now().plusDays(60)),
-        )
+        } returns
+            listOf(
+                TournamentApiResponse(
+                    apiId = "new-tournament-id",
+                    name = "LCK Split 3 2026",
+                    startDate = LocalDate.now(),
+                    endDate = LocalDate.now().plusDays(60),
+                ),
+            )
         every { tournamentRepository.save(capture(newTournamentSlot)) } returns savedTournament
         every { tournamentExternalIdRepository.save(any()) } returnsArgument 0
 
@@ -125,7 +145,11 @@ class TournamentSyncServiceTest {
 
         verify(exactly = 1) {
             tournamentExternalIdRepository.save(
-                match<TournamentExternalId> { it.entityId == 3001L && it.provider == Provider.LOLESPORTS && it.externalId == "new-tournament-id" },
+                match<TournamentExternalId> {
+                    it.entityId == 3001L &&
+                        it.provider == Provider.LOLESPORTS &&
+                        it.externalId == "new-tournament-id"
+                },
             )
         }
     }

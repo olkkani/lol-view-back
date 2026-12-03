@@ -11,7 +11,6 @@ import org.springframework.scheduling.config.ScheduledTaskHolder
 @SpringBootTest
 @ContextTest
 class LolViewBackApplicationTests {
-
     @Autowired
     lateinit var environment: Environment
 
@@ -20,6 +19,7 @@ class LolViewBackApplicationTests {
 
     @Test
     fun contextLoads() {
+        // passes if the Spring context starts
     }
 
     // The seeded Naver URL is real, so these cron jobs must never fire during a test run.
@@ -40,5 +40,4 @@ class LolViewBackApplicationTests {
             if (previous == null) System.clearProperty("lol-api.key") else System.setProperty("lol-api.key", previous)
         }
     }
-
 }

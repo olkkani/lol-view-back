@@ -29,7 +29,8 @@ class LolEsportsApiClientTest {
             """.trimIndent()
 
         server =
-            HttpServer.create()
+            HttpServer
+                .create()
                 .host("localhost")
                 .route { routes ->
                     routes.get("/persisted/gw/getTournamentsForLeague") { _, response ->
@@ -45,11 +46,13 @@ class LolEsportsApiClientTest {
                         } else {
                             response
                                 .header("Content-Type", "application/json")
-                                .sendString(reactor.core.publisher.Mono.just(tournamentBody))
+                                .sendString(
+                                    reactor.core.publisher.Mono
+                                        .just(tournamentBody),
+                                )
                         }
                     }
-                }
-                .bindNow()
+                }.bindNow()
 
         val client = client()
 
@@ -112,14 +115,18 @@ class LolEsportsApiClientTest {
         var uri: String? = null
         var apiKey: String? = null
         server =
-            HttpServer.create()
+            HttpServer
+                .create()
                 .host("localhost")
                 .handle { request, response ->
                     uri = request.uri()
                     apiKey = request.requestHeaders().get("x-api-key")
                     response
                         .header("Content-Type", "application/json")
-                        .sendString(reactor.core.publisher.Mono.just(body))
+                        .sendString(
+                            reactor.core.publisher.Mono
+                                .just(body),
+                        )
                 }.bindNow()
 
         runBlocking { client().call() }

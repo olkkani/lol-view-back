@@ -21,7 +21,6 @@ import java.time.LocalDate
 @Testcontainers
 @DataJpaTest
 class ClubProfileRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -34,20 +33,29 @@ class ClubProfileRepositoryTest {
     @Autowired
     lateinit var entityManager: EntityManager
 
-    private fun clubProfile(logoBackdrop: LogoBackdrop? = null) = ClubProfile(
-        clubName = "T1",
-        abbreviation = "T1",
-        logoUrl = "https://example.com/t1.png",
-        effectiveFrom = LocalDate.of(2020, 1, 1),
-        effectiveTo = LocalDate.of(2099, 1, 1),
-        logoBackdrop = logoBackdrop,
-    )
+    private fun clubProfile(logoBackdrop: LogoBackdrop? = null) =
+        ClubProfile(
+            clubName = "T1",
+            abbreviation = "T1",
+            logoUrl = "https://example.com/t1.png",
+            effectiveFrom = LocalDate.of(2020, 1, 1),
+            effectiveTo = LocalDate.of(2099, 1, 1),
+            logoBackdrop = logoBackdrop,
+        )
 
     @Test
     fun `findByAbbreviationIn excludes profiles of EVENT clubs but keeps STANDING and club-less ones`() {
-        fun persisted(abbreviation: String, kind: ClubKind?): ClubProfile {
+        fun persisted(
+            abbreviation: String,
+            kind: ClubKind?,
+        ): ClubProfile {
             val club = kind?.let { Club(isActive = true, clubKind = it).also(entityManager::persist) }
-            return clubProfileRepository.save(clubProfile().also { it.abbreviation = abbreviation; it.club = club })
+            return clubProfileRepository.save(
+                clubProfile().also {
+                    it.abbreviation = abbreviation
+                    it.club = club
+                },
+            )
         }
         val standing = persisted("KOR", ClubKind.STANDING)
         val event = persisted("KOR", ClubKind.EVENT)
@@ -58,7 +66,14 @@ class ClubProfileRepositoryTest {
         val found = clubProfileRepository.findByAbbreviationIn(listOf("KOR", "NEW"))
 
         assertEquals(setOf(standing.id, clubless.id), found.map { it.id }.toSet())
-        assertEquals(ClubKind.EVENT, clubProfileRepository.findById(event.id).get().club?.clubKind)
+        assertEquals(
+            ClubKind.EVENT,
+            clubProfileRepository
+                .findById(event.id)
+                .get()
+                .club
+                ?.clubKind,
+        )
         assertEquals(emptyList<ClubProfile>(), clubProfileRepository.findByAbbreviationIn(emptyList()))
     }
 
@@ -79,9 +94,10 @@ class ClubProfileRepositoryTest {
         clubProfileRepository.flush()
         entityManager.clear()
 
-        val query: Query = entityManager.createNativeQuery(
-            "SELECT logo_backdrop FROM club_profiles WHERE id = :id",
-        )
+        val query: Query =
+            entityManager.createNativeQuery(
+                "SELECT logo_backdrop FROM club_profiles WHERE id = :id",
+            )
         query.setParameter("id", saved.id)
 
         assertEquals("DARK", query.singleResult)

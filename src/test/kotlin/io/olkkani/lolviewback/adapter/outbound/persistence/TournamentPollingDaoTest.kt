@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.TournamentPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.League
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.LeagueKind
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -24,7 +24,6 @@ import java.time.LocalDate
 @SpringBootTest
 @Transactional
 class TournamentPollingDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -47,12 +46,19 @@ class TournamentPollingDaoTest {
 
     @Test
     fun `finds a tournament in progress within the next 7 days and maps its league`() {
-        val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK),
-        )
-        val tournament = tournamentRepository.save(
-            Tournament(tournamentName = "LCK Summer 2026", startDate = today.minusDays(30), endDate = today.plusDays(3), league = league),
-        )
+        val league =
+            leagueRepository.save(
+                League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true, logoBackdrop = LogoBackdrop.DARK),
+            )
+        val tournament =
+            tournamentRepository.save(
+                Tournament(
+                    tournamentName = "LCK Summer 2026",
+                    startDate = today.minusDays(30),
+                    endDate = today.plusDays(3),
+                    league = league,
+                ),
+            )
         entityManager.flush()
         entityManager.clear()
 
@@ -67,14 +73,18 @@ class TournamentPollingDaoTest {
 
     @Test
     fun `returns only tournaments of REGULAR leagues`() {
-        fun inProgress(name: String, kind: LeagueKind) = tournamentRepository.save(
+        fun inProgress(
+            name: String,
+            kind: LeagueKind,
+        ) = tournamentRepository.save(
             Tournament(
                 tournamentName = name,
                 startDate = today.minusDays(1),
                 endDate = today.plusDays(1),
-                league = leagueRepository.save(
-                    League(leagueName = name, logoUrl = "https://example.com/l.png", isActive = true, leagueKind = kind),
-                ),
+                league =
+                    leagueRepository.save(
+                        League(leagueName = name, logoUrl = "https://example.com/l.png", isActive = true, leagueKind = kind),
+                    ),
             ),
         )
         val regular = inProgress("Regular Cup", LeagueKind.REGULAR)
@@ -90,15 +100,23 @@ class TournamentPollingDaoTest {
 
     @Test
     fun `excludes tournaments that have already ended or start more than 7 days from now`() {
-        val league = leagueRepository.save(
-            League(leagueName = "LEC", logoUrl = "https://example.com/lec.png", isActive = true),
-        )
-        val ended = tournamentRepository.save(
-            Tournament(tournamentName = "Ended Tournament", startDate = today.minusDays(60), endDate = today.minusDays(1), league = league),
-        )
-        val tooFarOut = tournamentRepository.save(
-            Tournament(tournamentName = "Too Far Out", startDate = today.plusDays(30), endDate = today.plusDays(60), league = league),
-        )
+        val league =
+            leagueRepository.save(
+                League(leagueName = "LEC", logoUrl = "https://example.com/lec.png", isActive = true),
+            )
+        val ended =
+            tournamentRepository.save(
+                Tournament(
+                    tournamentName = "Ended Tournament",
+                    startDate = today.minusDays(60),
+                    endDate = today.minusDays(1),
+                    league = league,
+                ),
+            )
+        val tooFarOut =
+            tournamentRepository.save(
+                Tournament(tournamentName = "Too Far Out", startDate = today.plusDays(30), endDate = today.plusDays(60), league = league),
+            )
         entityManager.flush()
         entityManager.clear()
 

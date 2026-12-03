@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.client.bracket.dto.PandaScoreMatch
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketMatchDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketStageDao
@@ -12,6 +11,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -24,7 +24,6 @@ import java.time.LocalDateTime
 @SpringBootTest
 @Transactional
 class BracketMatchDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -39,22 +38,25 @@ class BracketMatchDaoTest {
 
     private val objectMapper = JsonMapper.builder().build()
 
-    private fun sampleMatch(status: String = "not_started", winnerId: Long? = null, beginAt: String? = null) =
-        PandaScoreMatch(
-            id = 1642162L,
-            name = "Lower bracket round 1: BFX vs DK",
-            status = status,
-            slug = "2026-09-03-572d56d4",
-            winnerId = winnerId,
-            winnerType = if (winnerId != null) "Team" else null,
-            tournamentId = 21722L,
-            beginAt = beginAt,
-            endAt = null,
-            scheduledAt = "2026-09-03T08:00:00Z",
-            previousMatches = objectMapper.readTree("""[{"type":"loser","match_id":1642153}]"""),
-            opponents = objectMapper.readTree("""[{"type":"Team","opponent":{"id":134115}}]"""),
-            results = objectMapper.readTree("[]"),
-        )
+    private fun sampleMatch(
+        status: String = "not_started",
+        winnerId: Long? = null,
+        beginAt: String? = null,
+    ) = PandaScoreMatch(
+        id = 1642162L,
+        name = "Lower bracket round 1: BFX vs DK",
+        status = status,
+        slug = "2026-09-03-572d56d4",
+        winnerId = winnerId,
+        winnerType = if (winnerId != null) "Team" else null,
+        tournamentId = 21722L,
+        beginAt = beginAt,
+        endAt = null,
+        scheduledAt = "2026-09-03T08:00:00Z",
+        previousMatches = objectMapper.readTree("""[{"type":"loser","match_id":1642153}]"""),
+        opponents = objectMapper.readTree("""[{"type":"Team","opponent":{"id":134115}}]"""),
+        results = objectMapper.readTree("[]"),
+    )
 
     @Test
     fun `first sync inserts a new row`() {

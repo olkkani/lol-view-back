@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.client.bracket.dto.PandaScoreMatch
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketMatchDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketStageDao
@@ -14,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -25,7 +25,6 @@ import tools.jackson.databind.json.JsonMapper
 @SpringBootTest
 @Transactional
 class BracketStageDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -192,7 +191,10 @@ class BracketStageDaoTest {
                     objectMapper.readTree(
                         """[{"type":"loser","match_id":1642153},{"type":"loser","match_id":1642154}]""",
                     ),
-                opponents = objectMapper.readTree("""[{"type":"Team","opponent":{"id":134115}},{"type":"Team","opponent":{"id":132531}}]"""),
+                opponents =
+                    objectMapper.readTree(
+                        """[{"type":"Team","opponent":{"id":134115}},{"type":"Team","opponent":{"id":132531}}]""",
+                    ),
                 results = objectMapper.readTree("""[{"team_id":132531,"score":3},{"team_id":134115,"score":2}]"""),
             )
 

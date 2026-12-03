@@ -30,7 +30,6 @@ import java.time.ZonedDateTime
 @Testcontainers
 @DataJpaTest(properties = ["spring.jpa.properties.hibernate.generate_statistics=true"])
 class MatchRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -55,13 +54,14 @@ class MatchRepositoryTest {
     private val kst = ZoneId.of("Asia/Seoul")
 
     private fun tournament(): Tournament {
-        val league = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-            ),
-        )
+        val league =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                ),
+            )
         return tournamentRepository.save(
             Tournament(
                 tournamentName = "LCK Summer 2026",
@@ -72,7 +72,10 @@ class MatchRepositoryTest {
         )
     }
 
-    private fun match(startTime: ZonedDateTime, tournament: Tournament) = Match(
+    private fun match(
+        startTime: ZonedDateTime,
+        tournament: Tournament,
+    ) = Match(
         startTime = startTime,
         matchType = MatchType.BO3,
         matchState = MatchState.UNSTARTED,
@@ -81,7 +84,10 @@ class MatchRepositoryTest {
         tournament = tournament,
     )
 
-    private fun completedMatch(startTime: ZonedDateTime, tournament: Tournament) = Match(
+    private fun completedMatch(
+        startTime: ZonedDateTime,
+        tournament: Tournament,
+    ) = Match(
         startTime = startTime,
         matchType = MatchType.BO3,
         matchState = MatchState.COMPLETED,
@@ -90,7 +96,10 @@ class MatchRepositoryTest {
         tournament = tournament,
     )
 
-    private fun clubProfileFor(club: Club, name: String) = ClubProfile(
+    private fun clubProfileFor(
+        club: Club,
+        name: String,
+    ) = ClubProfile(
         clubName = name,
         abbreviation = name,
         logoUrl = "https://example.com/${name.lowercase()}.png",
@@ -103,8 +112,16 @@ class MatchRepositoryTest {
     fun `findAllByMatchStateAndTournamentLeagueLeagueKind returns only matches of the given state and league kind`() {
         val regular = tournament()
         val event = tournament().also { it.league.leagueKind = LeagueKind.EVENT }
-        fun saved(apiId: String, t: Tournament, state: MatchState) = matchRepository.save(
-            match(ZonedDateTime.now(kst), t).also { it.matchApiId = apiId; it.matchState = state },
+
+        fun saved(
+            apiId: String,
+            t: Tournament,
+            state: MatchState,
+        ) = matchRepository.save(
+            match(ZonedDateTime.now(kst), t).also {
+                it.matchApiId = apiId
+                it.matchState = state
+            },
         )
         saved("regular-live", regular, MatchState.IN_PROGRESS)
         saved("regular-done", regular, MatchState.COMPLETED)
@@ -142,11 +159,13 @@ class MatchRepositoryTest {
         entityManager.persist(MatchParticipant(match = acMatch, club = clubC, clubProfile = profileC))
         matchRepository.flush()
 
-        val result = matchRepository.findHeadToHeadBefore(
-            clubA.id, clubB.id,
-            ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
-            PageRequest.of(0, 5),
-        )
+        val result =
+            matchRepository.findHeadToHeadBefore(
+                clubA.id,
+                clubB.id,
+                ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
+                PageRequest.of(0, 5),
+            )
 
         assertEquals(listOf(abMatch.id), result.map { it.id })
     }
@@ -195,11 +214,13 @@ class MatchRepositoryTest {
         entityManager.persist(MatchParticipant(match = unstarted, club = clubB, clubProfile = profileB))
         matchRepository.flush()
 
-        val result = matchRepository.findHeadToHeadBefore(
-            clubA.id, clubB.id,
-            ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
-            PageRequest.of(0, 5),
-        )
+        val result =
+            matchRepository.findHeadToHeadBefore(
+                clubA.id,
+                clubB.id,
+                ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
+                PageRequest.of(0, 5),
+            )
 
         assertEquals(emptyList<Long>(), result.map { it.id })
     }
@@ -216,19 +237,22 @@ class MatchRepositoryTest {
         entityManager.persist(profileA)
         entityManager.persist(profileB)
 
-        val matches = (1..6).map { day ->
-            val m = matchRepository.save(completedMatch(ZonedDateTime.of(2026, 8, day, 10, 0, 0, 0, kst), t))
-            entityManager.persist(MatchParticipant(match = m, club = clubA, clubProfile = profileA))
-            entityManager.persist(MatchParticipant(match = m, club = clubB, clubProfile = profileB))
-            m
-        }
+        val matches =
+            (1..6).map { day ->
+                val m = matchRepository.save(completedMatch(ZonedDateTime.of(2026, 8, day, 10, 0, 0, 0, kst), t))
+                entityManager.persist(MatchParticipant(match = m, club = clubA, clubProfile = profileA))
+                entityManager.persist(MatchParticipant(match = m, club = clubB, clubProfile = profileB))
+                m
+            }
         matchRepository.flush()
 
-        val result = matchRepository.findHeadToHeadBefore(
-            clubA.id, clubB.id,
-            ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
-            PageRequest.of(0, 5),
-        )
+        val result =
+            matchRepository.findHeadToHeadBefore(
+                clubA.id,
+                clubB.id,
+                ZonedDateTime.of(2026, 12, 31, 0, 0, 0, 0, kst),
+                PageRequest.of(0, 5),
+            )
 
         assertEquals(5, result.size)
         assertEquals(matches.reversed().take(5).map { it.id }, result.map { it.id })
@@ -304,14 +328,15 @@ class MatchRepositoryTest {
 
     @Test
     fun `League logoBackdrop persists and reads back as the same enum constant`() {
-        val saved = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-                logoBackdrop = LogoBackdrop.DARK,
-            ),
-        )
+        val saved =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                    logoBackdrop = LogoBackdrop.DARK,
+                ),
+            )
         leagueRepository.flush()
         entityManager.clear()
 
@@ -322,14 +347,15 @@ class MatchRepositoryTest {
 
     @Test
     fun `League logoBackdrop round-trips as null when uncurated`() {
-        val saved = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-                logoBackdrop = null,
-            ),
-        )
+        val saved =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                    logoBackdrop = null,
+                ),
+            )
         leagueRepository.flush()
         entityManager.clear()
 
@@ -347,8 +373,9 @@ class MatchRepositoryTest {
         entityManager.clear()
 
         val justAfterStart = startTime.plusNanos(1_000_000)
-        val result = matchRepository
-            .findByStartTimeGreaterThanEqualAndStartTimeLessThan(startTime, justAfterStart)
+        val result =
+            matchRepository
+                .findByStartTimeGreaterThanEqualAndStartTimeLessThan(startTime, justAfterStart)
 
         assertEquals(listOf(saved.id), result.map { it.id })
         // Same instant regardless of the zone the value is rendered in.

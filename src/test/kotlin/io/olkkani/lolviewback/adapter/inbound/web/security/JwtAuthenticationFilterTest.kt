@@ -20,7 +20,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 
 class JwtAuthenticationFilterTest {
-
     private val jwtService = mockk<JwtService>()
     private val filter = JwtAuthenticationFilter(jwtService)
 

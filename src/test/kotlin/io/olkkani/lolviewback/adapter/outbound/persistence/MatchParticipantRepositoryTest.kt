@@ -25,7 +25,6 @@ import java.time.ZonedDateTime
 @Testcontainers
 @DataJpaTest
 class MatchParticipantRepositoryTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -53,9 +52,10 @@ class MatchParticipantRepositoryTest {
     private val kst = ZoneId.of("Asia/Seoul")
 
     private fun tournament(): Tournament {
-        val league = leagueRepository.save(
-            League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
-        )
+        val league =
+            leagueRepository.save(
+                League(leagueName = "LCK", logoUrl = "https://example.com/lck.png", isActive = true),
+            )
         return tournamentRepository.save(
             Tournament(
                 tournamentName = "LCK Summer 2026",
@@ -69,28 +69,46 @@ class MatchParticipantRepositoryTest {
     @Test
     fun `findByMatchIdIn returns participants for given match ids only`() {
         val t = tournament()
-        val match1 = matchRepository.save(
-            Match(startTime = ZonedDateTime.now(kst), matchType = MatchType.BO3, matchState = MatchState.UNSTARTED, matchLabel = "W1", matchApiId = "m1", tournament = t),
-        )
-        val match2 = matchRepository.save(
-            Match(startTime = ZonedDateTime.now(kst), matchType = MatchType.BO3, matchState = MatchState.UNSTARTED, matchLabel = "W1", matchApiId = "m2", tournament = t),
-        )
+        val match1 =
+            matchRepository.save(
+                Match(
+                    startTime = ZonedDateTime.now(kst),
+                    matchType = MatchType.BO3,
+                    matchState = MatchState.UNSTARTED,
+                    matchLabel = "W1",
+                    matchApiId = "m1",
+                    tournament = t,
+                ),
+            )
+        val match2 =
+            matchRepository.save(
+                Match(
+                    startTime = ZonedDateTime.now(kst),
+                    matchType = MatchType.BO3,
+                    matchState = MatchState.UNSTARTED,
+                    matchLabel = "W1",
+                    matchApiId = "m2",
+                    tournament = t,
+                ),
+            )
 
         val club = clubRepository.save(Club(isActive = true))
-        val profile = clubProfileRepository.save(
-            ClubProfile(
-                clubName = "T1",
-                abbreviation = "T1",
-                logoUrl = "https://example.com/t1.png",
-                effectiveFrom = LocalDate.of(2020, 1, 1),
-                effectiveTo = LocalDate.of(2099, 12, 31),
-                club = club,
-            ),
-        )
+        val profile =
+            clubProfileRepository.save(
+                ClubProfile(
+                    clubName = "T1",
+                    abbreviation = "T1",
+                    logoUrl = "https://example.com/t1.png",
+                    effectiveFrom = LocalDate.of(2020, 1, 1),
+                    effectiveTo = LocalDate.of(2099, 12, 31),
+                    club = club,
+                ),
+            )
 
-        val p1 = matchParticipantRepository.save(
-            MatchParticipant(match = match1, club = club, clubProfile = profile),
-        )
+        val p1 =
+            matchParticipantRepository.save(
+                MatchParticipant(match = match1, club = club, clubProfile = profile),
+            )
         matchParticipantRepository.save(
             MatchParticipant(match = match2, club = club, clubProfile = profile),
         )

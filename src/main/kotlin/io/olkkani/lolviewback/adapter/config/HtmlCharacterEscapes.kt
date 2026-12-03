@@ -1,9 +1,9 @@
 package io.olkkani.lolviewback.adapter.config
 
+import org.apache.commons.text.StringEscapeUtils
 import tools.jackson.core.SerializableString
 import tools.jackson.core.io.CharacterEscapes
 import tools.jackson.core.io.SerializedString
-import org.apache.commons.text.StringEscapeUtils
 
 class HtmlCharacterEscapes : CharacterEscapes() {
     // 1. XSS 방지 처리할 특수 문자 지정
@@ -19,11 +19,7 @@ class HtmlCharacterEscapes : CharacterEscapes() {
         asciiEscapes['\''.code] = ESCAPE_CUSTOM
     }
 
-    override fun getEscapeCodesForAscii(): IntArray {
-        return asciiEscapes
-    }
+    override fun getEscapeCodesForAscii(): IntArray = asciiEscapes
 
-    override fun getEscapeSequence(ch: Int): SerializableString {
-        return SerializedString(StringEscapeUtils.escapeHtml4(ch.toChar().toString()))
-    }
+    override fun getEscapeSequence(ch: Int): SerializableString = SerializedString(StringEscapeUtils.escapeHtml4(ch.toChar().toString()))
 }

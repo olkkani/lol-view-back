@@ -1,6 +1,5 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
-import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
@@ -20,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Transactional
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -32,7 +32,6 @@ import java.time.ZonedDateTime
 @SpringBootTest
 @Transactional
 class MatchPollingDaoTest {
-
     companion object {
         @Container
         @ServiceConnection
@@ -58,21 +57,23 @@ class MatchPollingDaoTest {
     lateinit var entityManager: EntityManager
 
     private fun tournament(): Tournament {
-        val league = leagueRepository.save(
-            League(
-                leagueName = "LCK",
-                logoUrl = "https://example.com/lck.png",
-                isActive = true,
-            ),
-        )
-        val tournament = tournamentRepository.save(
-            Tournament(
-                tournamentName = "LCK Summer 2026",
-                startDate = LocalDate.now().minusDays(3),
-                endDate = LocalDate.now().plusDays(30),
-                league = league,
-            ),
-        )
+        val league =
+            leagueRepository.save(
+                League(
+                    leagueName = "LCK",
+                    logoUrl = "https://example.com/lck.png",
+                    isActive = true,
+                ),
+            )
+        val tournament =
+            tournamentRepository.save(
+                Tournament(
+                    tournamentName = "LCK Summer 2026",
+                    startDate = LocalDate.now().minusDays(3),
+                    endDate = LocalDate.now().plusDays(30),
+                    league = league,
+                ),
+            )
         // matchPollingDao issues raw JDBC via jOOQ, bypassing Hibernate's session — so the
         // tournament row (assigned-TSID entity, insert deferred to flush) must be flushed to
         // the DB now or the DAO's FK-referencing insert fails to see it.
@@ -80,7 +81,10 @@ class MatchPollingDaoTest {
         return tournament
     }
 
-    private fun match(tournament: Tournament, apiId: String) = Match(
+    private fun match(
+        tournament: Tournament,
+        apiId: String,
+    ) = Match(
         startTime = ZonedDateTime.now(),
         matchType = MatchType.BO3,
         matchState = MatchState.UNSTARTED,
@@ -89,16 +93,20 @@ class MatchPollingDaoTest {
         tournament = tournament,
     )
 
-    private fun clubProfile(abbreviation: String, club: Club?): ClubProfile {
-        val profile = clubProfileRepositoryDao.save(
-            ClubProfile(
-                clubName = abbreviation,
-                abbreviation = abbreviation,
-                logoUrl = "https://example.com/$abbreviation.png",
-                effectiveFrom = LocalDate.now().minusYears(1),
-                club = club,
-            ),
-        )
+    private fun clubProfile(
+        abbreviation: String,
+        club: Club?,
+    ): ClubProfile {
+        val profile =
+            clubProfileRepositoryDao.save(
+                ClubProfile(
+                    clubName = abbreviation,
+                    abbreviation = abbreviation,
+                    logoUrl = "https://example.com/$abbreviation.png",
+                    effectiveFrom = LocalDate.now().minusYears(1),
+                    club = club,
+                ),
+            )
         // Same flush-before-jOOQ-read requirement as tournament() above.
         entityManager.flush()
         return profile
@@ -127,10 +135,11 @@ class MatchPollingDaoTest {
         entityManager.flush()
         entityManager.clear()
 
-        val count = entityManager
-            .createQuery("SELECT COUNT(m) FROM Match m WHERE m.matchApiId = :apiId", Long::class.java)
-            .setParameter("apiId", "match-dup")
-            .singleResult
+        val count =
+            entityManager
+                .createQuery("SELECT COUNT(m) FROM Match m WHERE m.matchApiId = :apiId", Long::class.java)
+                .setParameter("apiId", "match-dup")
+                .singleResult
 
         assertEquals(1L, count)
         assertEquals(1, result.size)
@@ -157,14 +166,14 @@ class MatchPollingDaoTest {
         entityManager.flush()
         entityManager.clear()
 
-        val count = entityManager
-            .createQuery(
-                "SELECT COUNT(p) FROM MatchParticipant p WHERE p.match.id = :matchId AND p.clubProfile.id = :profileId",
-                Long::class.java,
-            )
-            .setParameter("matchId", savedMatch.id)
-            .setParameter("profileId", profile.id)
-            .singleResult
+        val count =
+            entityManager
+                .createQuery(
+                    "SELECT COUNT(p) FROM MatchParticipant p WHERE p.match.id = :matchId AND p.clubProfile.id = :profileId",
+                    Long::class.java,
+                ).setParameter("matchId", savedMatch.id)
+                .setParameter("profileId", profile.id)
+                .singleResult
 
         assertEquals(1L, count)
     }
@@ -189,21 +198,22 @@ class MatchPollingDaoTest {
      * class-level doc comment for the full reasoning and empirical proof.
      */
     @Test
-    fun `upsertParticipants throws a FK violation for a club profile saved via saveAll with no explicit flush in the same persistence context`() {
+    fun `upsertParticipants throws a FK violation for a club profile saved via saveAll without flush in the same persistence context`() {
         val tournament = tournament()
         val savedMatch = matchPollingDao.upsertMatches(listOf(match(tournament, "match-flush-risk"))).single()
 
-        val newProfiles = clubProfileRepositoryDao.saveAll(
-            listOf(
-                ClubProfile(
-                    clubName = "New Team",
-                    abbreviation = "NEWT",
-                    logoUrl = "https://example.com/NEWT.png",
-                    effectiveFrom = LocalDate.now().minusYears(1),
-                    club = null,
+        val newProfiles =
+            clubProfileRepositoryDao.saveAll(
+                listOf(
+                    ClubProfile(
+                        clubName = "New Team",
+                        abbreviation = "NEWT",
+                        logoUrl = "https://example.com/NEWT.png",
+                        effectiveFrom = LocalDate.now().minusYears(1),
+                        club = null,
+                    ),
                 ),
-            ),
-        )
+            )
         // Deliberately no entityManager.flush() here — this is the exact gap being tested.
 
         assertThrows(DataIntegrityViolationException::class.java) {
@@ -231,10 +241,11 @@ class MatchPollingDaoTest {
         entityManager.flush()
         entityManager.clear()
 
-        val count = entityManager
-            .createQuery("SELECT COUNT(p) FROM MatchParticipant p WHERE p.match.id = :matchId", Long::class.java)
-            .setParameter("matchId", savedMatch.id)
-            .singleResult
+        val count =
+            entityManager
+                .createQuery("SELECT COUNT(p) FROM MatchParticipant p WHERE p.match.id = :matchId", Long::class.java)
+                .setParameter("matchId", savedMatch.id)
+                .singleResult
 
         assertEquals(2L, count)
     }
@@ -275,14 +286,14 @@ class MatchPollingDaoTest {
         entityManager.clear()
 
         assertEquals(2L, participantCount(savedMatch.id))
-        val remainingAbbreviations = entityManager
-            .createQuery(
-                "SELECT p.clubProfile.abbreviation FROM MatchParticipant p WHERE p.match.id = :matchId",
-                String::class.java,
-            )
-            .setParameter("matchId", savedMatch.id)
-            .resultList
-            .toSet()
+        val remainingAbbreviations =
+            entityManager
+                .createQuery(
+                    "SELECT p.clubProfile.abbreviation FROM MatchParticipant p WHERE p.match.id = :matchId",
+                    String::class.java,
+                ).setParameter("matchId", savedMatch.id)
+                .resultList
+                .toSet()
         assertEquals(setOf("T1", "GEN"), remainingAbbreviations)
     }
 
@@ -354,11 +365,15 @@ class MatchPollingDaoTest {
         eventTournament.league.leagueKind = LeagueKind.EVENT
         entityManager.flush()
         val now = ZonedDateTime.now()
-        fun polled(apiId: String, startOffsetHours: Long, state: MatchState) =
-            match(tournament, apiId).apply {
-                startTime = now.plusHours(startOffsetHours)
-                matchState = state
-            }
+
+        fun polled(
+            apiId: String,
+            startOffsetHours: Long,
+            state: MatchState,
+        ) = match(tournament, apiId).apply {
+            startTime = now.plusHours(startOffsetHours)
+            matchState = state
+        }
         matchPollingDao.upsertMatches(
             listOf(
                 polled("started-unstarted", -1, MatchState.UNSTARTED),
@@ -387,9 +402,10 @@ class MatchPollingDaoTest {
             mapOf("to-progress" to MatchState.IN_PROGRESS, "to-complete" to MatchState.COMPLETED),
         )
 
-        val stateByApiId = matchPollingDao
-            .upsertMatches(listOf(match(tournament, "to-progress"), match(tournament, "to-complete"), match(tournament, "untouched")))
-            .associate { it.matchApiId to it.matchState }
+        val stateByApiId =
+            matchPollingDao
+                .upsertMatches(listOf(match(tournament, "to-progress"), match(tournament, "to-complete"), match(tournament, "untouched")))
+                .associate { it.matchApiId to it.matchState }
         assertEquals(MatchState.IN_PROGRESS, stateByApiId["to-progress"])
         assertEquals(MatchState.COMPLETED, stateByApiId["to-complete"])
         assertEquals(MatchState.UNSTARTED, stateByApiId["untouched"])

@@ -56,20 +56,15 @@ dependencies {
     jooqCodegen(libs.postgresql)
 }
 
-
-
 allOpen {
     annotation("jakarta.persistence.Entity")
     annotation("jakarta.persistence.MappedSuperclass")
     annotation("jakarta.persistence.Embeddable")
 }
 
-
-
 configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-simple")
 }
-
 
 val jooqGeneratedOutput = project.layout.buildDirectory.dir("generated-jooq") // 경로 변수화
 sourceSets {
@@ -80,6 +75,7 @@ sourceSets {
 detekt {
     buildUponDefaultConfig = true // preconfigure defaults
     allRules = false // do not activate every rule by default
+    config.setFrom("config/detekt/detekt.yml")
 }
 tasks {
     withType<Test> {

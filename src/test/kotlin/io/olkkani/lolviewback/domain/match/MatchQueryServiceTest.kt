@@ -30,7 +30,6 @@ import java.time.ZonedDateTime
 import java.util.Optional
 
 class MatchQueryServiceTest {
-
     private val matchRepository = mockk<MatchRepository>()
     private val matchParticipantRepository = mockk<MatchParticipantRepository>()
     private val matchSetDao = mockk<MatchSetDao>()
@@ -44,24 +43,26 @@ class MatchQueryServiceTest {
         every { league.leagueName } returns "LCK"
         val tournament = mockk<Tournament>()
         every { tournament.league } returns league
-        val laterMatch = Match(
-            id = 2L,
-            startTime = ZonedDateTime.of(2026, 8, 12, 20, 0, 0, 0, kst),
-            matchType = MatchType.BO3,
-            matchState = MatchState.UNSTARTED,
-            matchLabel = "W1",
-            matchApiId = "m2",
-            tournament = tournament,
-        )
-        val earlierMatch = Match(
-            id = 1L,
-            startTime = ZonedDateTime.of(2026, 8, 12, 14, 0, 0, 0, kst),
-            matchType = MatchType.BO3,
-            matchState = MatchState.UNSTARTED,
-            matchLabel = "W1",
-            matchApiId = "m1",
-            tournament = tournament,
-        )
+        val laterMatch =
+            Match(
+                id = 2L,
+                startTime = ZonedDateTime.of(2026, 8, 12, 20, 0, 0, 0, kst),
+                matchType = MatchType.BO3,
+                matchState = MatchState.UNSTARTED,
+                matchLabel = "W1",
+                matchApiId = "m2",
+                tournament = tournament,
+            )
+        val earlierMatch =
+            Match(
+                id = 1L,
+                startTime = ZonedDateTime.of(2026, 8, 12, 14, 0, 0, 0, kst),
+                matchType = MatchType.BO3,
+                matchState = MatchState.UNSTARTED,
+                matchLabel = "W1",
+                matchApiId = "m1",
+                tournament = tournament,
+            )
 
         val expectedStart = ZonedDateTime.of(2026, 8, 12, 0, 0, 0, 0, kst)
         val expectedEnd = ZonedDateTime.of(2026, 8, 13, 0, 0, 0, 0, kst)
@@ -102,38 +103,42 @@ class MatchQueryServiceTest {
         every { league.leagueName } returns "LCK"
         val tournament = mockk<Tournament>()
         every { tournament.league } returns league
-        val match = Match(
-            id = 1L,
-            startTime = ZonedDateTime.of(2026, 8, 12, 14, 0, 0, 0, kst),
-            matchType = MatchType.BO3,
-            matchState = MatchState.COMPLETED,
-            matchLabel = "W1",
-            matchApiId = "m1",
-            tournament = tournament,
-        )
+        val match =
+            Match(
+                id = 1L,
+                startTime = ZonedDateTime.of(2026, 8, 12, 14, 0, 0, 0, kst),
+                matchType = MatchType.BO3,
+                matchState = MatchState.COMPLETED,
+                matchLabel = "W1",
+                matchApiId = "m1",
+                tournament = tournament,
+            )
         val expectedStart = ZonedDateTime.of(2026, 8, 12, 0, 0, 0, 0, kst)
         val expectedEnd = ZonedDateTime.of(2026, 8, 13, 0, 0, 0, 0, kst)
 
-        val t1ClubProfile = ClubProfile(
-            id = 100L,
-            clubName = "T1",
-            abbreviation = "T1",
-            logoUrl = "https://example.com/t1.png",
-            effectiveFrom = LocalDate.of(2020, 1, 1),
-            effectiveTo = LocalDate.of(2099, 1, 1),
-        )
-        val genClubProfile = ClubProfile(
-            id = 200L,
-            clubName = "Gen.G",
-            abbreviation = "GEN",
-            logoUrl = "https://example.com/gen.png",
-            effectiveFrom = LocalDate.of(2020, 1, 1),
-            effectiveTo = LocalDate.of(2099, 1, 1),
-        )
-        val participants = listOf(
-            MatchParticipant(id = 1L, match = match, club = Club(id = 10L, isActive = true), clubProfile = t1ClubProfile),
-            MatchParticipant(id = 2L, match = match, club = Club(id = 20L, isActive = true), clubProfile = genClubProfile),
-        )
+        val t1ClubProfile =
+            ClubProfile(
+                id = 100L,
+                clubName = "T1",
+                abbreviation = "T1",
+                logoUrl = "https://example.com/t1.png",
+                effectiveFrom = LocalDate.of(2020, 1, 1),
+                effectiveTo = LocalDate.of(2099, 1, 1),
+            )
+        val genClubProfile =
+            ClubProfile(
+                id = 200L,
+                clubName = "Gen.G",
+                abbreviation = "GEN",
+                logoUrl = "https://example.com/gen.png",
+                effectiveFrom = LocalDate.of(2020, 1, 1),
+                effectiveTo = LocalDate.of(2099, 1, 1),
+            )
+        val participants =
+            listOf(
+                MatchParticipant(id = 1L, match = match, club = Club(id = 10L, isActive = true), clubProfile = t1ClubProfile),
+                MatchParticipant(id = 2L, match = match, club = Club(id = 20L, isActive = true), clubProfile = genClubProfile),
+            )
 
         every {
             matchRepository.findByStartTimeGreaterThanEqualAndStartTimeLessThan(expectedStart, expectedEnd)
@@ -141,10 +146,11 @@ class MatchQueryServiceTest {
         every { matchParticipantRepository.findByMatchIdIn(listOf(1L)) } returns participants
         every {
             matchSetDao.findWinCountsByMatchIdIn(listOf(1L), mapOf(1L to LocalDate.of(2026, 8, 12)))
-        } returns listOf(
-            MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "T1", wins = 2),
-            MatchSetProjection(matchId = 1L, clubId = 20L, abbreviation = "GEN", wins = 1),
-        )
+        } returns
+            listOf(
+                MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "T1", wins = 2),
+                MatchSetProjection(matchId = 1L, clubId = 20L, abbreviation = "GEN", wins = 1),
+            )
 
         val result = service.findMatches(MatchRange.TODAY, today)
 
@@ -152,7 +158,11 @@ class MatchQueryServiceTest {
         assertEquals(mapOf("T1" to 2, "GEN" to 1), scores)
     }
 
-    private fun completedMatch(id: Long, startTime: ZonedDateTime, tournament: Tournament) = Match(
+    private fun completedMatch(
+        id: Long,
+        startTime: ZonedDateTime,
+        tournament: Tournament,
+    ) = Match(
         id = id,
         startTime = startTime,
         matchType = MatchType.BO3,
@@ -174,10 +184,11 @@ class MatchQueryServiceTest {
         val clubB = Club(id = 20L, isActive = true)
         val clubProfileA = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         val clubProfileB = ClubProfile(clubName = "B", abbreviation = "B", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
-        val currentParticipants = listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-            MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
-        )
+        val currentParticipants =
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+                MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
+            )
 
         val pastMatch = completedMatch(1L, ZonedDateTime.of(2026, 7, 1, 14, 0, 0, 0, kst), tournament)
 
@@ -208,10 +219,11 @@ class MatchQueryServiceTest {
         val clubProfileA = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         val clubProfileB = ClubProfile(clubName = "B", abbreviation = "B", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-            MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+                MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
+            )
 
         // Repository returns DESC (newest first): match 3, then 2, then 1.
         val m3 = completedMatch(3L, ZonedDateTime.of(2026, 8, 3, 0, 0, 0, 0, kst), tournament)
@@ -222,11 +234,12 @@ class MatchQueryServiceTest {
         } returns listOf(m3, m2, m1)
         every {
             matchSetDao.findWinCountsByMatchIdIn(listOf(3L, 2L, 1L), any())
-        } returns listOf(
-            MatchSetProjection(matchId = 3L, clubId = 10L, abbreviation = "A", wins = 2),
-            MatchSetProjection(matchId = 2L, clubId = 20L, abbreviation = "B", wins = 2),
-            MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "A", wins = 2),
-        )
+        } returns
+            listOf(
+                MatchSetProjection(matchId = 3L, clubId = 10L, abbreviation = "A", wins = 2),
+                MatchSetProjection(matchId = 2L, clubId = 20L, abbreviation = "B", wins = 2),
+                MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "A", wins = 2),
+            )
 
         val result = service.findHeadToHead(100L)
 
@@ -247,10 +260,11 @@ class MatchQueryServiceTest {
         val clubProfileA = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         val clubProfileB = ClubProfile(clubName = "B", abbreviation = "B", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-            MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+                MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
+            )
 
         val syncedMatch = completedMatch(1L, ZonedDateTime.of(2026, 8, 2, 0, 0, 0, 0, kst), tournament)
         val laggingMatch = completedMatch(2L, ZonedDateTime.of(2026, 8, 3, 0, 0, 0, 0, kst), tournament)
@@ -259,10 +273,11 @@ class MatchQueryServiceTest {
         } returns listOf(laggingMatch, syncedMatch)
         every {
             matchSetDao.findWinCountsByMatchIdIn(listOf(2L, 1L), any())
-        } returns listOf(
-            // No projection for matchId=2L: sync hasn't produced MatchSet rows yet.
-            MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "A", wins = 2),
-        )
+        } returns
+            listOf(
+                // No projection for matchId=2L: sync hasn't produced MatchSet rows yet.
+                MatchSetProjection(matchId = 1L, clubId = 10L, abbreviation = "A", wins = 2),
+            )
 
         val result = service.findHeadToHead(100L)
 
@@ -275,20 +290,22 @@ class MatchQueryServiceTest {
         val currentMatch = completedMatch(100L, ZonedDateTime.of(2026, 9, 1, 14, 0, 0, 0, kst), tournament)
         val clubProfile = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = Club(id = 10L, isActive = true), clubProfile = clubProfile),
-            MatchParticipant(match = currentMatch, club = Club(id = 20L, isActive = true), clubProfile = clubProfile),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = Club(id = 10L, isActive = true), clubProfile = clubProfile),
+                MatchParticipant(match = currentMatch, club = Club(id = 20L, isActive = true), clubProfile = clubProfile),
+            )
         val drawn = completedMatch(2L, ZonedDateTime.of(2026, 8, 3, 0, 0, 0, 0, kst), tournament)
         val swept = completedMatch(1L, ZonedDateTime.of(2026, 8, 2, 0, 0, 0, 0, kst), tournament)
         every {
             matchRepository.findHeadToHeadBefore(10L, 20L, currentMatch.startTime, PageRequest.of(0, 5))
         } returns listOf(drawn, swept)
-        every { matchSetDao.findWinCountsByMatchIdIn(listOf(2L, 1L), any()) } returns listOf(
-            MatchSetProjection(matchId = 2L, clubId = 10L, abbreviation = "A", wins = 1),
-            MatchSetProjection(matchId = 2L, clubId = 20L, abbreviation = "B", wins = 1),
-            MatchSetProjection(matchId = 1L, clubId = 20L, abbreviation = "B", wins = 2),
-        )
+        every { matchSetDao.findWinCountsByMatchIdIn(listOf(2L, 1L), any()) } returns
+            listOf(
+                MatchSetProjection(matchId = 2L, clubId = 10L, abbreviation = "A", wins = 1),
+                MatchSetProjection(matchId = 2L, clubId = 20L, abbreviation = "B", wins = 1),
+                MatchSetProjection(matchId = 1L, clubId = 20L, abbreviation = "B", wins = 2),
+            )
 
         val result = service.findHeadToHead(100L)
 
@@ -313,9 +330,10 @@ class MatchQueryServiceTest {
         val clubProfileA = ClubProfile(clubName = "A", abbreviation = "A", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
 
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+            )
 
         assertThrows(InvalidHeadToHeadRequestException::class.java) { service.findHeadToHead(100L) }
     }
@@ -332,10 +350,11 @@ class MatchQueryServiceTest {
         val clubProfileA2 = ClubProfile(clubName = "A2", abbreviation = "A2", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
 
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA2),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA2),
+            )
 
         assertThrows(InvalidHeadToHeadRequestException::class.java) { service.findHeadToHead(100L) }
     }
@@ -353,10 +372,11 @@ class MatchQueryServiceTest {
         val clubProfileB = ClubProfile(clubName = "B", abbreviation = "B", logoUrl = "u", effectiveFrom = LocalDate.of(2020, 1, 1))
 
         every { matchRepository.findById(100L) } returns Optional.of(currentMatch)
-        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns listOf(
-            MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
-            MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
-        )
+        every { matchParticipantRepository.findByMatchIdIn(listOf(100L)) } returns
+            listOf(
+                MatchParticipant(match = currentMatch, club = clubA, clubProfile = clubProfileA),
+                MatchParticipant(match = currentMatch, club = clubB, clubProfile = clubProfileB),
+            )
         every {
             matchRepository.findHeadToHeadBefore(10L, 20L, currentMatch.startTime, PageRequest.of(0, 5))
         } returns emptyList()

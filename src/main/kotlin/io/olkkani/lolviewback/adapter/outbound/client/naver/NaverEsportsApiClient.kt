@@ -15,6 +15,8 @@ import reactor.util.retry.Retry
 import java.time.Duration
 import java.time.YearMonth
 
+private const val SUCCESS_CODE = 200
+
 private val RETRY_SPEC: Retry =
     Retry
         .backoff(2, Duration.ofMillis(200))
@@ -59,7 +61,7 @@ class NaverEsportsApiClient(
                 .bodyToMono(NaverScheduleResponse::class.java)
                 .retryWhen(RETRY_SPEC)
                 .awaitSingle()
-        check(response.code == 200) { "Naver schedule API returned code ${response.code}" }
+        check(response.code == SUCCESS_CODE) { "Naver schedule API returned code ${response.code}" }
         return checkNotNull(response.content) { "Naver schedule API returned no content" }
     }
 }
