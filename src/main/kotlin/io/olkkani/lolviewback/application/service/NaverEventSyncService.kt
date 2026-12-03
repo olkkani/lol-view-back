@@ -17,7 +17,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** Pulls event matches from the Naver monthly schedule for every active league with a NAVER mapping. */
+/** Pulls event matches from the Naver monthly schedule for every active EVENT league with a NAVER mapping. */
 @Service
 class NaverEventSyncService(
     private val leagueRepository: LeagueRepository,
@@ -38,7 +38,8 @@ class NaverEventSyncService(
         for (league in leagues) {
             val topLeagueId = topLeagueIdByLeagueId[league.id] ?: continue
             if (league.leagueKind != LeagueKind.EVENT) {
-                log.warn { "League ${league.id} has a NAVER mapping but league_kind=${league.leagueKind}" }
+                log.warn { "Skipping league ${league.id}: it has a NAVER mapping but league_kind=${league.leagueKind}" }
+                continue
             }
             try {
                 syncLeague(league, topLeagueId, months)

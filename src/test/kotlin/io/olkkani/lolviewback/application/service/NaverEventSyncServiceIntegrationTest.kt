@@ -2,6 +2,7 @@ package io.olkkani.lolviewback.application.service
 
 import io.mockk.clearMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.olkkani.lolviewback.ContextTest
 import io.olkkani.lolviewback.adapter.outbound.client.naver.NaverEsportsApiClient
@@ -320,10 +321,30 @@ class NaverEventSyncServiceIntegrationTest {
         assertEquals(setOf(YearMonth.of(2025, 12), YearMonth.of(2026, 1)), months.toSet())
     }
 
+    @Test
+    fun `REGULAR league with a NAVER mapping is not fetched and inserts nothing`() {
+        val regularTop = "regular-$key"
+        naverLeague(regularTop, LeagueKind.REGULAR)
+        val (a, b) = teams("A", "B")
+        coEvery { client.fetchMonth(regularTop, any()) } returns
+            NaverSchedule(emptyList(), listOf(match("regular", home = a, away = b, homeScore = 2, awayScore = 0)))
+        val before = rowCounts()
+
+        sync(now)
+
+        coVerify(exactly = 0) { client.fetchMonth(regularTop, any()) }
+        assertEquals(before, rowCounts())
+    }
+
     private fun sync(at: Instant) = runBlocking { service.sync(at) }
 
-    private fun eventLeague(top: String) {
-        val league = leagueRepository.save(League(leagueName = "event-$top", logoUrl = "", isActive = true, leagueKind = LeagueKind.EVENT))
+    private fun eventLeague(top: String) = naverLeague(top, LeagueKind.EVENT)
+
+    private fun naverLeague(
+        top: String,
+        kind: LeagueKind,
+    ) {
+        val league = leagueRepository.save(League(leagueName = "naver-$top", logoUrl = "", isActive = true, leagueKind = kind))
         leagueExternalIdRepository.save(LeagueExternalId(entityId = league.id, provider = Provider.NAVER, externalId = top))
     }
 

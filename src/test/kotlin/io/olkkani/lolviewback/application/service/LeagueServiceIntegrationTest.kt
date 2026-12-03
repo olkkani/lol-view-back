@@ -133,4 +133,13 @@ class LeagueServiceIntegrationTest {
 
         assertEquals(LeagueKind.EVENT, leagueService.getById(created.id).leagueKind)
     }
+
+    @Test
+    fun `update with EVENT changes a REGULAR league to EVENT`() {
+        val created = leagueService.create(request("unique-${System.nanoTime()}"))
+
+        leagueService.update(created.id, request("unused").copy(leagueKind = LeagueKind.EVENT))
+
+        assertEquals(LeagueKind.EVENT, leagueService.getById(created.id).leagueKind)
+    }
 }
