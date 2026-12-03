@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
+import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.MatchPollingDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubProfile
@@ -27,6 +28,7 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 
 @Testcontainers
+@TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 @Transactional
 class MatchPollingDaoTest {

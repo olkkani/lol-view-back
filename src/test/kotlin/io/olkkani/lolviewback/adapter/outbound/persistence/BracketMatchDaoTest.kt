@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
+import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.client.bracket.dto.PandaScoreMatch
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketMatchDao
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.BracketStageDao
@@ -19,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.time.LocalDateTime
 
 @Testcontainers
+@TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 @Transactional
 class BracketMatchDaoTest {

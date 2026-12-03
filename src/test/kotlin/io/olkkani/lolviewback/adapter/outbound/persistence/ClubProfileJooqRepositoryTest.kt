@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.persistence
 
+import org.springframework.test.context.TestPropertySource
 import io.olkkani.lolviewback.adapter.outbound.persistence.dao.ClubProfileRepository
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Club
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ClubKind
@@ -16,6 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.LocalDate
 
 @Testcontainers
+@TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 class ClubProfileJooqRepositoryTest {
 

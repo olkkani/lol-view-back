@@ -1,5 +1,6 @@
 package io.olkkani.lolviewback.application.service
 
+import org.springframework.test.context.TestPropertySource
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchScheduleEvent
@@ -137,6 +138,7 @@ import java.time.ZonedDateTime
  * needs to be added to PollMatchDataService.
  */
 @Testcontainers
+@TestPropertySource(locations = ["classpath:context-test.properties"])
 @SpringBootTest
 @Import(PollMatchDataServiceFlushRiskIntegrationTest.MockApiClientConfig::class)
 class PollMatchDataServiceFlushRiskIntegrationTest {

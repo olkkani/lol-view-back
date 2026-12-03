@@ -1,13 +1,7 @@
 package io.olkkani.lolviewback.adapter.outbound.client.bracket
 
-import io.mockk.every
-import io.mockk.mockk
 import io.olkkani.lolviewback.adapter.config.PandaScoreProperties
-import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
-import io.olkkani.lolviewback.adapter.outbound.persistence.ProviderEndpointRepository
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ProviderEndpoint
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -141,18 +135,16 @@ class PandaScoreClientTest {
         assertEquals(2, attempts.get(), "expected exactly one retry after the reset attempt")
     }
 
-    private fun client(token: String = "test-token"): PandaScoreClient {
-        val repository = mockk<ProviderEndpointRepository>()
-        every { repository.findByProviderAndKind(Provider.PANDASCORE, EndpointKind.BRACKETS) } returns
-            ProviderEndpoint(
-                provider = Provider.PANDASCORE,
-                kind = EndpointKind.BRACKETS,
-                urlTemplate = "http://localhost:${server!!.port()}/tournaments/{tournamentId}/brackets",
-            )
-        return PandaScoreClient(
-            properties = PandaScoreProperties(token = token),
-            endpointResolver = ProviderEndpointResolver(repository),
+    private fun client(token: String = "test-token"): PandaScoreClient =
+        PandaScoreClient(
+            properties =
+                PandaScoreProperties(
+                    token = token,
+                    url =
+                        PandaScoreProperties.Url(
+                            brackets = "http://localhost:${server!!.port()}/tournaments/{tournamentId}/brackets",
+                        ),
+                ),
             webClientBuilder = WebClient.builder(),
         )
-    }
 }

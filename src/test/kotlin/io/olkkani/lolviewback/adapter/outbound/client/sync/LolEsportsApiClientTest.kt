@@ -1,14 +1,8 @@
 package io.olkkani.lolviewback.adapter.outbound.client.sync
 
 import io.olkkani.lolviewback.adapter.config.LolApiProperties
-import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
-import io.olkkani.lolviewback.adapter.outbound.persistence.ProviderEndpointRepository
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
 import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.ProviderEndpoint
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -100,6 +94,14 @@ class LolEsportsApiClientTest {
         ) { fetchMatchSet("115548128960088") }
     }
 
+    @Test
+    fun `encodes parameter values once`() {
+        assertRequest(
+            body = """{"data":{}}""",
+            expectedUri = "/persisted/gw/getEventDetails?hl=ko-KR&matchId=a%26b%3Dc%2Bd%20e",
+        ) { fetchMatchSet("a&b=c+d e") }
+    }
+
     private val league = ProviderExternalId(Provider.LOLESPORTS, "98767991302996019")
 
     private fun assertRequest(
@@ -128,18 +130,17 @@ class LolEsportsApiClientTest {
 
     private fun client(): LolEsportsApiClient {
         val gw = "http://localhost:${server!!.port()}/persisted/gw"
-        val repository = mockk<ProviderEndpointRepository>()
-        mapOf(
-            EndpointKind.TOURNAMENT to "$gw/getTournamentsForLeague?hl=ko-KR&leagueId={leagueId}",
-            EndpointKind.MATCH to "$gw/getSchedule?hl=ko-KR&leagueId={leagueId}",
-            EndpointKind.SETS to "$gw/getEventDetails?hl=ko-KR&matchId={matchId}",
-        ).forEach { (kind, template) ->
-            every { repository.findByProviderAndKind(Provider.LOLESPORTS, kind) } returns
-                ProviderEndpoint(provider = Provider.LOLESPORTS, kind = kind, urlTemplate = template)
-        }
         return LolEsportsApiClient(
-            properties = LolApiProperties(key = "test-key"),
-            endpointResolver = ProviderEndpointResolver(repository),
+            properties =
+                LolApiProperties(
+                    key = "test-key",
+                    url =
+                        LolApiProperties.Url(
+                            tournament = "$gw/getTournamentsForLeague?hl=ko-KR&leagueId={leagueId}",
+                            match = "$gw/getSchedule?hl=ko-KR&leagueId={leagueId}",
+                            sets = "$gw/getEventDetails?hl=ko-KR&matchId={matchId}",
+                        ),
+                ),
             webClientBuilder = WebClient.builder(),
         )
     }

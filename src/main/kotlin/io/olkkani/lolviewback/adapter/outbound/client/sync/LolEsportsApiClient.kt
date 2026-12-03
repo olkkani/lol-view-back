@@ -1,7 +1,6 @@
 package io.olkkani.lolviewback.adapter.outbound.client.sync
 
 import io.olkkani.lolviewback.adapter.config.LolApiProperties
-import io.olkkani.lolviewback.adapter.outbound.client.ProviderEndpointResolver
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchApiResponse
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchApiResponseWrapper
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchScheduleEvent
@@ -9,8 +8,6 @@ import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchSetApiRespon
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.MatchSetApiResponseWrapper
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.TournamentApiResponse
 import io.olkkani.lolviewback.adapter.outbound.client.sync.dto.TournamentApiResponseWrapper
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.EndpointKind
-import io.olkkani.lolviewback.adapter.outbound.persistence.entity.Provider
 import io.olkkani.lolviewback.application.outbound.LolApiClientPort
 import io.olkkani.lolviewback.application.outbound.ProviderExternalId
 import kotlinx.coroutines.reactor.awaitSingle
@@ -29,14 +26,13 @@ private val RETRY_SPEC: Retry =
         .filter { it is WebClientRequestException }
 
 /**
- * WebClient-based client for esports-api.lolesports.com's tournament/schedule endpoints.
+ * WebClient-based client for LoL Esports' tournament/schedule endpoints.
  *
- * Request URLs come from `provider_endpoints` through [ProviderEndpointResolver].
+ * Request URLs are the `lol-api.url.*` templates.
  */
 @Component
 class LolEsportsApiClient(
     private val properties: LolApiProperties,
-    private val endpointResolver: ProviderEndpointResolver,
     webClientBuilder: WebClient.Builder,
 ) : LolApiClientPort {
     private val connectionProvider =
@@ -49,16 +45,11 @@ class LolEsportsApiClient(
     private val httpClient = HttpClient.create(connectionProvider).responseTimeout(Duration.ofSeconds(10))
     private val webClient = webClientBuilder.clientConnector(ReactorClientHttpConnector(httpClient)).build()
 
-    private fun endpoint(
-        kind: EndpointKind,
-        param: Pair<String, String>,
-    ) = endpointResolver.resolve(Provider.LOLESPORTS, kind, mapOf(param))
-
     override suspend fun fetchTournaments(leagueId: ProviderExternalId): List<TournamentApiResponse> {
         val wrapper =
             webClient
                 .get()
-                .uri(endpoint(EndpointKind.TOURNAMENT, "leagueId" to leagueId.value))
+                .uri(properties.url.tournament, mapOf("leagueId" to leagueId.value))
                 .header("x-api-key", properties.key)
                 .retrieve()
                 .bodyToMono(TournamentApiResponseWrapper::class.java)
@@ -71,7 +62,7 @@ class LolEsportsApiClient(
         val wrapper =
             webClient
                 .get()
-                .uri(endpoint(EndpointKind.MATCH, "leagueId" to leagueId.value))
+                .uri(properties.url.match, mapOf("leagueId" to leagueId.value))
                 .header("x-api-key", properties.key)
                 .retrieve()
                 .bodyToMono(MatchApiResponseWrapper::class.java)
@@ -100,7 +91,7 @@ class LolEsportsApiClient(
         val wrapper =
             webClient
                 .get()
-                .uri(endpoint(EndpointKind.MATCH, "leagueId" to leagueId.value))
+                .uri(properties.url.match, mapOf("leagueId" to leagueId.value))
                 .header("x-api-key", properties.key)
                 .retrieve()
                 .bodyToMono(MatchApiResponseWrapper::class.java)
@@ -113,7 +104,7 @@ class LolEsportsApiClient(
         val wrapper =
             webClient
                 .get()
-                .uri(endpoint(EndpointKind.SETS, "matchId" to matchApiId))
+                .uri(properties.url.sets, mapOf("matchId" to matchApiId))
                 .header("x-api-key", properties.key)
                 .retrieve()
                 .bodyToMono(MatchSetApiResponseWrapper::class.java)
